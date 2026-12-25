@@ -156,9 +156,14 @@ def premiere_fois():
 
 def ecouter():
     toucher("Écouter")
-    toucher("While using the app")
-    if any(t.lower() == "allow" for t, _, _ in ecran()):
-        toucher("Allow")
+    attendre("While using the app")
+    # Android ignore un appui donné pendant que sa question se montre encore.
+    for accord in ("While using the app", "Allow"):
+        for _ in range(5):
+            time.sleep(1)
+            if not any(t.lower() == accord.lower() for t, _, _ in ecran()):
+                break
+            toucher(accord)
     attendre("Terminer")
     attendre("J'écoute", "00:1", delai=60)
     # Android 14 écrit « types=00000080 », Android 16 « types=0x00000080 ».
