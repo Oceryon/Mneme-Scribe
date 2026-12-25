@@ -179,7 +179,13 @@ def ecouter():
     adb("shell", "wm", "dismiss-keyguard")
     time.sleep(2)
     assert "Personne ne regarde" in adb("logcat", "-d", "-s", "Tiron:I"), "écran éteint, Tiron ne se ménage pas"
-    ecart = secondes() - avant
+    # Rien ne s'est redessiné écran éteint : juste au réveil, Android 16 rend encore l'écran d'avant. Une écoute arrêtée
+    # ne rattraperait pas vingt secondes en huit.
+    for _ in range(8):
+        ecart = secondes() - avant
+        if ecart >= 19:
+            break
+        time.sleep(1)
     assert ecart >= 19, f"écran éteint, l'écoute s'est arrêtée : {ecart} s"
     dire(f"Écran éteint vingt secondes : l'écoute a avancé de {ecart} s")
     capturer("3-ecoute-apres-la-phrase")
