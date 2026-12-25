@@ -57,7 +57,8 @@ def attendre(*textes, delai=30):
         for texte in textes:
             for exact in (True, False):
                 for t, x, y in elements:
-                    if t == texte or not exact and texte in t:
+                    # Android 14 écrit ses propres boutons en capitales.
+                    if t.lower() == texte.lower() or not exact and texte in t:
                         return x, y
         if time.time() > fin:
             raise AssertionError(f"« {' / '.join(textes)} » introuvable. À l'écran : {[e[0] for e in elements]}")
@@ -124,6 +125,14 @@ def media(nom):
 
 
 def premiere_fois():
+    # Le lanceur du téléphone simulé se fige, et sa fenêtre d'alerte couvre tout. Android ne relit ce réglage
+    # qu'à un changement de configuration, d'où l'aller-retour en mode nuit.
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+    adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(5)
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(2)
+    capturer("0-telephone")  # Pour distinguer les défauts du téléphone simulé de ceux de Tiron.
     adb("install", "-r", apk)
     adb("logcat", "-c")
     lancer()
@@ -147,7 +156,7 @@ def premiere_fois():
 def ecouter():
     toucher("Écouter")
     toucher("While using the app")
-    if any(t == "Allow" for t, _, _ in ecran()):
+    if any(t.lower() == "allow" for t, _, _ in ecran()):
         toucher("Allow")
     attendre("Terminer")
     attendre("J'écoute", "00:1", delai=60)
@@ -155,13 +164,19 @@ def ecouter():
     capturer("3-ecoute")
     avant = secondes()
     adb("shell", "input", "keyevent", "SLEEP")
-    time.sleep(20)
+    debut = time.time()
+    # Le micro du téléphone simulé entend ce que joue l'ordinateur.
+    r = subprocess.run(["paplay", str(sons / "phrase.wav")], capture_output=True, timeout=60)
+    dire(f"Phrase dite au téléphone : {r.returncode} {r.stderr.decode(errors='replace')}")
+    time.sleep(max(0, 20 - (time.time() - debut)))
     adb("shell", "input", "keyevent", "WAKEUP")
     adb("shell", "wm", "dismiss-keyguard")
     time.sleep(2)
     ecart = secondes() - avant
     assert ecart >= 19, f"écran éteint, l'écoute s'est arrêtée : {ecart} s"
     dire(f"Écran éteint vingt secondes : l'écoute a avancé de {ecart} s")
+    dire(f"Écrit pendant ce temps : {[t for t, _, _ in ecran()]}")
+    capturer("3-ecoute-apres-la-phrase")
     toucher("Pause")
     avant = secondes()
     time.sleep(4)
@@ -285,8 +300,8 @@ def raccourci():
     adb("shell", "am", "startservice", "-n", f"{APPLI}/.Veille", "-a", "pause")
     attendre("Reprendre")
     adb("shell", "am", "startservice", "-n", f"{APPLI}/.Veille", "-a", "terminer")
-    attendre("Rien ne s'écrit en ce moment", "Écouter", delai=60)
-    son = adb("shell", f"find /data/data/{APPLI}/files/transcriptions -name 'enregistrement.*'").split()
+    attendre("Réécouter", delai=60)
+    son = adb("shell", f"find /data/data/{APPLI}/files/transcriptions -name 'enregistrement.*'").splitlines()
     assert son and all(f.endswith(".m4a") for f in son), f"le son n'est pas compressé : {son}"
     dire("Le raccourci écoute, seulement depuis l'écran d'accueil ; la notification commande ; le son est compressé")
 

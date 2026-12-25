@@ -128,7 +128,7 @@ else if (_cherche)
     {
         await _partager.Fermer();
         var r = _r!;
-        var nom = string.Concat(r.Titre.Split(Path.GetInvalidFileNameChars().Concat(['/', '\\', ':', '*', '?', '"', '<', '>', '|']).ToArray())).Trim(' ', '.');
+        var nom = string.Concat(r.Titre.Select(c => Path.GetInvalidFileNameChars().Contains(c) || "/\\:*?\"<>|".Contains(c) ? '-' : c)).Trim(' ', '.', '-');
         var dossier = Path.Combine(Appareil.Cache, "partage");
         var chemin = Path.Combine(dossier, (nom.Length == 0 ? "transcription" : nom.Length > 80 ? nom[..80] : nom) + genre);
         try

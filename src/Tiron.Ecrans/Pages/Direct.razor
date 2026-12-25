@@ -67,8 +67,8 @@ else
             _etat = HashCode.Combine(n, _gestes);
             _caches = _tout ? 0 : Math.Max(0, n % 100_000 - Visibles);
         }
-        // Un fichier s'est fini tout seul sous nos yeux : on montre ce qu'il a donné.
-        else if (_suivie is { EnDirect: false } && !_fin) { _fin = true; Navigation.NavigateTo(Atelier.Trouver(Path.GetFileName(_suivie.Reunion.Dossier)) is null ? "" : _dossier!, replace: true); }
+        // Un fichier s'est fini, ou l'écoute s'est arrêtée par la notification : on montre ce que ça a donné.
+        else if (_suivie is not null && !_fin) { _fin = true; Navigation.NavigateTo(Atelier.Trouver(Path.GetFileName(_suivie.Reunion.Dossier)) is null ? "" : _dossier!, replace: true); }
     }
 
     protected override async Task OnAfterRenderAsync(bool premier) => await Script.Appeler("suivre", "fin", premier);

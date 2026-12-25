@@ -16,7 +16,7 @@
     {
         <section class="carte modele">
             <h2>Une seule chose avant de commencer</h2>
-            <p>Tiron écrit sur ce téléphone, sans rien envoyer. Il lui faut pour cela son modèle de parole : @((Atelier.Modeles.Manque / 1e6).ToString("0")) Mo, une seule fois.</p>
+            <p>Tiron écrit sur ce téléphone, sans rien envoyer. Il lui faut pour cela son modèle de parole : @((Tiron.Parole.Modeles.Tous.Sum(f => f.Taille) / 1e6).ToString("0")) Mo, une seule fois.</p>
             @if (Appareil.Memoire < 5.2) { <p class="alerte">Ce téléphone a @(Appareil.Memoire.ToString("0", CultureInfo.CurrentCulture)) Go de mémoire. C'est peu : Android risque de fermer Tiron pendant qu'il écrit. Le son enregistré, lui, resterait.</p> }
             @if (Atelier.Avance is { } a)
             {
