@@ -35,11 +35,11 @@
                         <TextBlock Style="{StaticResource Discret}" Text="Une vidéo, un webinaire, la radio. Le micro reste fermé." />
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource Carte}" Click="UnFichier" AutomationProperties.Name="Un fichier audio ou vidéo">
+                <Button Style="{StaticResource Carte}" Click="UnFichier" AutomationProperties.Name="Des fichiers audio ou vidéo">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Icone}" Text="&#xE8E5;" FontSize="26" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Un fichier audio ou vidéo" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,4" />
-                        <TextBlock Style="{StaticResource Discret}" Text="MP3, M4A, WAV, MP4… Choisis-le, ou glisse-le dans la fenêtre." />
+                        <TextBlock Text="Des fichiers audio ou vidéo" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,4" />
+                        <TextBlock Style="{StaticResource Discret}" Text="MP3, M4A, WAV, MP4… Choisis-en un ou plusieurs, ou glisse-les dans la fenêtre." />
                     </StackPanel>
                 </Button>
             </UniformGrid>

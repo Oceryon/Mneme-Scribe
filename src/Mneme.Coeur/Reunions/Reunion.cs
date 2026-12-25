@@ -45,6 +45,8 @@ public sealed class Reunion
     public string Lieu { get; set; } = "";
     /// <summary>La description de la réunion dans l'agenda, ou ce que la personne en a écrit.</summary>
     public string OrdreDuJour { get; set; } = "";
+    /// <summary>Moments marqués comme importants, en secondes depuis le début.</summary>
+    public List<double> Moments { get; set; } = [];
     public List<Locuteur> Locuteurs { get; set; } = [];
     public List<Replique> Repliques { get; set; } = [];
 
@@ -59,6 +61,29 @@ public sealed class Reunion
     }
 
     public string NomDe(int locuteur) => Locuteurs.Find(l => l.Id == locuteur)?.Nom ?? $"Personne {locuteur}";
+
+    /// <summary>Parmi des passages donnés par leur début, ceux qui portent un moment marqué : on marque ce qui se dit, ou vient de se dire.</summary>
+    public HashSet<int> Marques(IReadOnlyList<double> debuts)
+    {
+        var trouves = new HashSet<int>();
+        foreach (var m in Moments)
+        {
+            var i = debuts.Count - 1;
+            while (i > 0 && debuts[i] > m + 0.05) i--;
+            if (i >= 0) trouves.Add(i);
+        }
+        return trouves;
+    }
+
+    /// <summary>Combien de temps chacun a parlé, le plus bavard d'abord.</summary>
+    public List<(string Nom, double Secondes, double Part)> TempsDeParole()
+    {
+        var total = Repliques.Sum(r => Math.Max(0, r.Fin - r.Debut));
+        return total <= 0 ? [] : [.. Repliques.GroupBy(r => NomDe(r.Locuteur)).Select(g => (g.Key, S: g.Sum(r => Math.Max(0, r.Fin - r.Debut)))).OrderByDescending(x => x.S).Select(x => (x.Key, x.S, x.S / total))];
+    }
+
+    /// <summary>Secondes écoulées depuis la dernière parole.</summary>
+    public double SilenceA(double position) => position - (Repliques.Count > 0 ? Repliques.Max(r => r.Fin) : 0);
 
     /// <summary>Le texte, réplique après réplique, en réunissant ce qu'une même personne dit à la suite.</summary>
     public IEnumerable<(string Nom, double Debut, string Texte)> Tours()

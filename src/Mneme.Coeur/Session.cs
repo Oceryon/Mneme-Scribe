@@ -29,7 +29,7 @@ public sealed class Session : IDisposable
     readonly BlockingCollection<(Piste Piste, float[] Son)> _entrees = new(new ConcurrentQueue<(Piste, float[])>());
     readonly Queue<(Piste Piste, Passage Passage)> _finis = new();
     readonly object _signal = new();
-    readonly Corrections _corrections;
+    volatile Corrections _corrections;
     readonly Thread _ecoute, _ecriture;
     readonly WaveFileWriter? _bande;
     volatile Homophones _invites = new([]);
@@ -57,6 +57,9 @@ public sealed class Session : IDisposable
     public event Action<Voie, string>? Apercu;
     /// <summary>La transcription ne peut pas continuer.</summary>
     public event Action<Exception>? Erreur;
+
+    /// <summary>Remplace la liste des mots à corriger, pour la suite.</summary>
+    public void Apprendre(IReadOnlyList<(string, string)> corrections) => _corrections = new(corrections);
 
     /// <summary>Les invités connus de l'agenda : leurs noms seront écrits comme il faut, à partir de maintenant.</summary>
     /// <param name="noms">Les noms, sans celui de la personne.</param>

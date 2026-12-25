@@ -55,6 +55,11 @@ sealed class Reglages
     /// <summary>Une ligne par terme : « ce qui est entendu = ce qu'il faut écrire ».</summary>
     public string Corrections { get; set; } = "";
     public string? DossierDesReunions { get; set; }
+    /// <summary>Rester près de l'horloge et proposer de transcrire les réunions qui commencent.</summary>
+    public bool Proposer { get; set; }
+    public bool RetraitExplique { get; set; }
+    /// <summary>Au-delà de ce nombre de jours, un enregistrement audio va à la Corbeille ; 0 pour les garder.</summary>
+    public int JoursDuSon { get; set; }
     public bool LireOutlook { get; set; } = true;
     /// <summary>Adresses des agendas en ligne, chiffrées pour ce compte Windows : qui en a une peut lire l'agenda.</summary>
     public string? AgendasProteges { get; set; }
@@ -75,6 +80,14 @@ sealed class Reglages
 
     public IReadOnlyList<(string, string)> ListeDesCorrections() =>
         [.. Corrections.Split('\n').Select(l => l.Split('=', 2)).Where(p => p.Length == 2 && p[0].Trim().Length > 0).Select(p => (p[0].Trim(), p[1].Trim()))];
+
+    /// <summary>Retient une correction ; une autre pour le même terme est remplacée.</summary>
+    public void Apprendre(string entendu, string ecrit)
+    {
+        var autres = Corrections.Split('\n').Where(l => l.Trim().Length > 0 && !l.Split('=', 2)[0].Trim().Equals(entendu, StringComparison.CurrentCultureIgnoreCase));
+        Corrections = string.Join('\n', autres.Append($"{entendu} = {ecrit}"));
+        Enregistrer();
+    }
 
     static Reglages Lire()
     {

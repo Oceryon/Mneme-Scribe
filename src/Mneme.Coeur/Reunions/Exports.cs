@@ -15,6 +15,27 @@ public static class Exports
         File.WriteAllText(chemin, texte, new UTF8Encoding(true));
     }
 
+    /// <summary>Les tours de parole, et si un moment y a été marqué.</summary>
+    static IEnumerable<(string Nom, double Debut, string Texte, string Marque)> Tours(Reunion r)
+    {
+        var tours = r.Tours().ToList();
+        var marques = r.Marques([.. tours.Select(t => t.Debut)]);
+        return tours.Select((t, i) => (t.Nom, t.Debut, t.Texte, marques.Contains(i) ? "★ " : ""));
+    }
+
+    const string Consigne = """
+        Voici la transcription automatique d'une réunion. Rédiges-en le compte rendu, en français :
+        1. l'essentiel, en trois phrases au plus ;
+        2. les décisions prises ;
+        3. les actions à mener : qui, quoi, pour quand ;
+        4. les points restés ouverts.
+        N'écris que ce qui a été dit. La transcription contient des erreurs, surtout sur les noms et les chiffres : signale ce qui te paraît douteux au lieu de le deviner. Une rubrique sans matière se dit vide. Les invités ne sont pas forcément venus. Une étoile (★) marque un moment jugé important pendant la réunion.
+
+        """;
+
+    /// <summary>Le texte précédé d'une consigne, à coller dans l'assistant de son choix.</summary>
+    public static string PourCompteRendu(Reunion r) => Consigne.ReplaceLineEndings("\r\n") + "\r\n" + Texte(r);
+
     static string SousTitre(Reunion r) =>
         $"{r.Date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", CultureInfo.GetCultureInfo("fr-FR"))}, {Reunion.Heure(r.Duree)}";
 
@@ -31,7 +52,7 @@ public static class Exports
         var s = new StringBuilder().AppendLine(r.Titre).AppendLine(SousTitre(r));
         foreach (var (quoi, t) in Contexte(r)) s.AppendLine($"{quoi} : {(t.Contains('\n') ? "\r\n" + t.ReplaceLineEndings("\r\n") : t)}");
         s.AppendLine();
-        foreach (var (nom, debut, texte) in r.Tours()) s.AppendLine($"[{Reunion.Heure(debut)}] {nom} : {texte}").AppendLine();
+        foreach (var (nom, debut, texte, marque) in Tours(r)) s.AppendLine($"{marque}[{Reunion.Heure(debut)}] {nom} : {texte}").AppendLine();
         return s.ToString();
     }
 
@@ -39,7 +60,7 @@ public static class Exports
     {
         var s = new StringBuilder().AppendLine($"# {Echapper(r.Titre)}").AppendLine().AppendLine(SousTitre(r)).AppendLine();
         foreach (var (quoi, t) in Contexte(r)) s.AppendLine($"**{quoi}** : {(t.Contains('\n') ? "\r\n\r\n" : "")}{Echapper(t).ReplaceLineEndings("  \r\n")}").AppendLine();
-        foreach (var (nom, debut, texte) in r.Tours()) s.AppendLine($"**{Echapper(nom)}** ({Reunion.Heure(debut)}) : {Echapper(texte)}").AppendLine();
+        foreach (var (nom, debut, texte, marque) in Tours(r)) s.AppendLine($"{marque}**{Echapper(nom)}** ({Reunion.Heure(debut)}) : {Echapper(texte)}").AppendLine();
         return s.ToString();
     }
 
@@ -143,9 +164,10 @@ public static class Exports
             }
             x.WriteEndElement();
         }
-        foreach (var (nom, debut, texte) in r.Tours())
+        foreach (var (nom, debut, texte, marque) in Tours(r))
         {
             x.WriteStartElement("p", W);
+            if (marque.Length > 0) Bout(marque, couleur: "C07F00");
             Bout(nom, gras: true); Bout($"  {Reunion.Heure(debut)}", couleur: "888888");
             Retour();
             Bout(texte); x.WriteEndElement();

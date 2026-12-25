@@ -16,11 +16,11 @@ Transcrit en français, en direct, ce qui se dit dans ton micro et sur ton PC. C
 - **Réunion en ligne** : Teams, Zoom, Discord, Jitsi… Ton micro et le son du PC sont écoutés séparément, donc tes phrases portent toujours ton nom.
 - **Discussion dans la pièce** : le micro seul, avec les voix distinguées.
 - **Ce que joue le PC** : une vidéo, un webinaire, la radio.
-- **Fichier audio ou vidéo** : une heure de son prend quelques minutes.
+- **Fichiers audio ou vidéo** : un ou plusieurs à la suite ; une heure de son prend quelques minutes.
 
-Si ton agenda est lisible, la réunion en cours est reconnue : la transcription en reprend le titre, les invités et l'ordre du jour, et tu nommes les voix d'un clic parmi les invités. Outlook classique est lu sur place quand il est ouvert. Le nouvel Outlook, Google, iCloud ou Infomaniak le sont par leur adresse de partage `.ics`, à donner dans les réglages.
+Si ton agenda est lisible, la réunion en cours est reconnue : la transcription en reprend le titre, les invités et l'ordre du jour, et tu nommes les voix d'un clic parmi les invités. Outlook classique est lu sur place quand il est ouvert. Le nouvel Outlook, Google, iCloud ou Infomaniak le sont par leur adresse de partage `.ics`, à donner dans les réglages. Si tu l'actives, Mnémé reste près de l'horloge et te propose de transcrire les réunions qui commencent.
 
-Pendant l'écoute, le texte s'affiche au fil de la parole, et une fenêtre de sous-titres peut rester devant les autres. Ensuite, tu corriges, tu nommes les personnes, tu réécoutes un passage d'un clic, tu cherches dans toutes tes transcriptions, et tu exportes vers Word, texte, Markdown ou sous-titres (SRT, VTT).
+Pendant l'écoute, le texte s'affiche au fil de la parole, et une fenêtre de sous-titres peut rester devant les autres. Une étoile marque un moment important. Ensuite, tu corriges, tu nommes les personnes, tu réécoutes un passage d'un clic, tu cherches dans toutes tes transcriptions, et tu exportes vers Word, texte, Markdown ou sous-titres (SRT, VTT). « Copier pour un compte rendu » ajoute au texte une consigne, à coller dans l'assistant d'IA de ton choix.
 
 ![Transcription en cours, avec la phrase provisoire en bas](docs/images/direct-sombre.png)
 
@@ -35,7 +35,7 @@ Les versions suivantes se proposent d'elles-mêmes dans l'application.
 
 ## Ce qu'il faut savoir
 
-- **Elle se trompe parfois.** Environ un mot sur vingt sur une voix claire, davantage dans le bruit ou quand on se coupe la parole. Les noms propres et les sigles se corrigent une fois pour toutes dans les réglages. [Le détail des mesures](docs/mesures.md).
+- **Elle se trompe parfois.** Environ un mot sur vingt sur une voix claire, davantage dans le bruit ou quand on se coupe la parole. Corrige un nom propre ou un sigle une fois, et elle propose de le retenir. [Le détail des mesures](docs/mesures.md).
 - **Deux voix très proches peuvent être confondues.** Un clic sur le nom corrige.
 - **Les invités ne sont pas les présents.** L'agenda dit qui était convié, pas qui est venu ni qui parle : c'est toi qui nommes les voix.
 - **Elle ne traduit pas** et n'est réglée que pour le français.

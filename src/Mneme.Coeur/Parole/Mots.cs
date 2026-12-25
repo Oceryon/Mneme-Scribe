@@ -40,6 +40,31 @@ public sealed class Corrections
         }
     }
 
+    /// <summary>
+    /// Ce qu'une correction faite à la main apprend : « jit si » devenu « Jitsi ». Null si elle ne vaut que pour cette phrase,
+    /// comme un accord ou un mot courant, qu'il serait faux de remplacer partout.
+    /// </summary>
+    public static (string Entendu, string Ecrit)? Deduire(string avant, string apres)
+    {
+        var (a, b) = (avant.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), apres.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        int tete = 0, queue = 0;
+        while (tete < a.Length && tete < b.Length && a[tete] == b[tete]) tete++;
+        while (queue < a.Length - tete && queue < b.Length - tete && a[^(queue + 1)] == b[^(queue + 1)]) queue++;
+        var (va, vb) = (a[tete..^queue], b[tete..^queue]);
+        if (va.Length is 0 or > 3 || vb.Length is 0 or > 3) return null;
+        var (entendu, ecrit) = (Nu(string.Join(' ', va)), Nu(string.Join(' ', vb)));
+        if (entendu == ecrit || entendu.Count(char.IsLetterOrDigit) < 3 || ecrit.Length == 0 || (entendu + ecrit).Contains('=')) return null;
+        // Des mots ajoutés ou retirés autour, sans que rien n'ait été mal entendu.
+        if ($" {ecrit} ".Contains($" {entendu} ") || $" {entendu} ".Contains($" {ecrit} ")) return null;
+        // Un nom propre ou un sigle se reconnaît à ses capitales ou à ses chiffres ; en tête de phrase, la première ne prouve rien.
+        var debut = tete == 0 || a[tete - 1][^1] is '.' or '!' or '?' or '…';
+        var signe = ecrit.Skip(debut ? 1 : 0).Any(c => char.IsUpper(c) || char.IsDigit(c));
+        // « Jit si arrive » : deux mots devenus un seul en disent autant.
+        return signe || debut && va.Length != vb.Length && char.IsUpper(ecrit[0]) ? (entendu, ecrit) : null;
+
+        static string Nu(string t) => t.Trim('.', ',', ';', ':', '!', '?', '…', '«', '»', '"', '(', ')', ' ', '\u00A0');
+    }
+
     public string Appliquer(string texte)
     {
         foreach (var (cherche, ecrit) in _regles) texte = cherche.Replace(texte, _ => ecrit);

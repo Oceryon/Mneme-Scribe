@@ -5,6 +5,9 @@
   "Duree": 59.8,
   "EnCours": false,
   "Audio": null,
+  "Moments": [
+    31
+  ],
   "Locuteurs": [
     {
       "Id": 0,

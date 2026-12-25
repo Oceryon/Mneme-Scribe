@@ -44,7 +44,14 @@ public partial class FenetrePrincipale : Window
     List<Fiche> _fiches = [];
     PageTranscription? _direct;
     UpdateManager? _versions; UpdateInfo? _version;
+    readonly Queue<string> _file = new();
     bool _fermer, _parCode;
+    Task? _chargement;
+
+    /// <summary>La prochaine fermeture arrête l'application, même si elle devait rester près de l'horloge.</summary>
+    internal bool PourDeBon { get; set; }
+    /// <summary>Fichiers qui attendent leur tour.</summary>
+    internal int EnAttente => _file.Count;
 
     public FenetrePrincipale(string? fichier)
     {
@@ -54,17 +61,33 @@ public partial class FenetrePrincipale : Window
         _frappe.Tick += (_, _) => { _frappe.Stop(); Filtrer(); };
         Loaded += async (_, _) =>
         {
-            await ChargerAsync();
+            await (_chargement ?? Charger());
             if (fichier is not null) await _accueil.TranscrireAsync(fichier);
             await ChercherUneVersionAsync();
         };
     }
 
+    /// <summary>La fenêtre revient après être restée près de l'horloge, parfois des jours : la liste et la version se revoient.</summary>
+    internal async void Revenir()
+    {
+        // Première ouverture : le chargement est déjà en route.
+        if (_chargement is not { IsCompleted: true }) return;
+        if (_direct is null) await Charger();
+        if (_version is null) await ChercherUneVersionAsync();
+    }
+
     // ---- La liste ----
+
+    /// <summary>Relit le dossier. Jamais deux lectures à la fois : chacune peut clore une réunion interrompue ou effacer un vieux son.</summary>
+    Task Charger()
+    {
+        return _chargement = Suivre(_chargement);
+        async Task Suivre(Task? avant) { if (avant is not null) await avant; await ChargerAsync(); }
+    }
 
     async Task ChargerAsync()
     {
-        var racine = Reglages.Actuels.Dossier;
+        var (racine, jours) = (Reglages.Actuels.Dossier, Reglages.Actuels.JoursDuSon);
         _fiches = await Task.Run(() =>
         {
             if (!Directory.Exists(racine)) return [];
@@ -74,6 +97,7 @@ public partial class FenetrePrincipale : Window
                 if (Reunion.Ouvrir(d) is not { } r) continue;
                 // Restée « en cours » : la dernière fois, le PC ou l'application s'est arrêté net.
                 if (r.EnCours && d != _direct?.Reunion.Dossier) try { Enregistreur.Clore(r); } catch (Exception e) { Emplacements.Noter(e); }
+                if (Menage.Concerne(r, jours, DateTime.Now)) Menage.Faire(r);
                 liste.Add(Fiche.De(r));
             }
             return liste;
@@ -135,21 +159,45 @@ public partial class FenetrePrincipale : Window
 
     internal bool Occupe => _direct is not null;
 
-    internal async Task LancerAsync(Genre genre, string? fichier = null)
+    /// <summary>Transcrit ces fichiers l'un après l'autre.</summary>
+    internal async Task TranscrireAsync(IEnumerable<string> fichiers)
     {
-        if (_direct is not null) { Aller(_direct); return; }
+        // Vérifiés d'abord : un fichier illisible ne doit pas arrêter toute la série quand plus personne n'est devant l'écran.
+        var tous = fichiers.Distinct().ToList();
+        var illisibles = await Task.Run(() => tous.Where(f => { try { Fichier.Duree(f); return false; } catch (Exception x) { Emplacements.Noter(x); return true; } }).ToList());
+        foreach (var f in tous.Except(illisibles)) if (!_file.Contains(f)) _file.Enqueue(f);
+        if (illisibles.Count > 0) MessageBox.Show(this, $"Windows ne sait pas lire le son de :\n\n{string.Join("\n", illisibles.Select(Path.GetFileName))}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (_direct is null && _file.TryDequeue(out var premier)) await LancerAsync(Genre.Fichier, premier);
+    }
+
+    internal void OublierLaFile() => _file.Clear();
+
+    /// <param name="reunion">La réunion de l'agenda, si elle est déjà connue ; sinon, celle choisie à l'accueil.</param>
+    /// <param name="montrer">Faux pour un fichier suivant, quand la personne regarde autre chose.</param>
+    internal async Task LancerAsync(Genre genre, string? fichier = null, Agenda.RendezVous? reunion = null, bool montrer = true)
+    {
+        // Le chargement de la liste clôt les réunions restées « en cours » : il ne doit pas croiser celle qui commence.
+        await (_chargement ?? Charger());
+        if (_direct is not null)
+        {
+            if (fichier is not null && !_file.Contains(fichier)) _file.Enqueue(fichier);
+            Aller(_direct);
+            return;
+        }
         Enregistreur e;
         try { e = new(genre, fichier); }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException or InvalidOperationException)
         {
             Emplacements.Noter(x);
             MessageBox.Show(this, fichier is null ? $"Impossible de créer la transcription :\n\n{x.Message}" : $"Windows ne sait pas lire le son de « {Path.GetFileName(fichier)} ».", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            // Un fichier illisible n'arrête pas les suivants.
+            if (_file.TryDequeue(out var autre)) await LancerAsync(Genre.Fichier, autre, montrer: montrer);
             return;
         }
         var page = _direct = new PageTranscription(this, e.Reunion, e);
-        if (genre != Genre.Fichier) _ = AssocierAsync(e, page);
+        if (genre != Genre.Fichier) _ = AssocierAsync(e, page, reunion);
         Rafraichir(e.Reunion);
-        Aller(page);
+        if (montrer) Aller(page);
         Filtrer();
         try { await e.DemarrerAsync(); }
         catch (Exception x)
@@ -161,10 +209,10 @@ public partial class FenetrePrincipale : Window
     }
 
     /// <summary>Donne à la transcription le titre, les invités et l'ordre du jour de la réunion de l'agenda, dès qu'il est lu.</summary>
-    async Task AssocierAsync(Enregistreur e, PageTranscription page)
+    async Task AssocierAsync(Enregistreur e, PageTranscription page, Agenda.RendezVous? connue)
     {
         var titre = e.Reunion.Titre;
-        if (await _accueil.ReunionAsync() is not { } r) return;
+        if ((connue ?? await _accueil.ReunionAsync()) is not { } r) return;
         lock (e.Reunion)
         {
             var saisi = e.Reunion.Titre;
@@ -175,21 +223,41 @@ public partial class FenetrePrincipale : Window
         page.DetailsChanges();
     }
 
+    /// <summary>Attire l'œil sur la barre des tâches, sans prendre le premier plan.</summary>
+    internal void Clignoter() { if (!IsActive) FlashWindow(new System.Windows.Interop.WindowInteropHelper(this).Handle, true); }
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")] [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] private static partial bool FlashWindow(nint fenetre, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] bool inverser);
+
     internal void DirectTermine(PageTranscription page)
     {
         if (ReferenceEquals(_direct, page)) _direct = null;
         Rafraichir(page.Reunion);
-        if (_fermer) Close();
+        if (_fermer) { Close(); return; }
+        if (_file.TryDequeue(out var suivant)) _ = LancerAsync(Genre.Fichier, suivant, montrer: ReferenceEquals(Page.Content, page));
+    }
+
+    /// <summary>Arrête l'application, au lieu de la laisser près de l'horloge.</summary>
+    internal void Quitter()
+    {
+        PourDeBon = true;
+        // Une question peut être posée si une transcription est en cours : il faut voir la fenêtre.
+        if (_direct is not null) ((App)Application.Current).Montrer();
+        Close();
     }
 
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (_direct is null) { (Page.Content as PageTranscription)?.Quitter(); return; }
+        if (_direct is null)
+        {
+            (Page.Content as PageTranscription)?.Quitter();
+            if (!PourDeBon && ((App)Application.Current).Retirer()) { e.Cancel = true; _fermer = false; Hide(); }
+            return;
+        }
         e.Cancel = true;
         if (_fermer || _direct.EnClôture) { _fermer = true; return; }
-        if (MessageBox.Show(this, "Une transcription est en cours. La terminer et fermer ?", Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (MessageBox.Show(this, "Une transcription est en cours. La terminer et fermer ?", Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) { PourDeBon = false; return; }
         _fermer = true;
+        _file.Clear();
         // La fermeture en cours doit d'abord finir d'être annulée.
         await Dispatcher.Yield(DispatcherPriority.Background);
         if (_direct is { } d) await d.TerminerAsync(); else Close();
@@ -197,12 +265,15 @@ public partial class FenetrePrincipale : Window
 
     // ---- Les fichiers déposés ----
 
-    static string? FichierDe(DragEventArgs e) =>
-        e.Data.GetData(DataFormats.FileDrop) is string[] and [var f, ..] && Fichier.Extensions.Contains(Path.GetExtension(f).ToLowerInvariant()) ? f : null;
+    static List<string> FichiersDe(DragEventArgs e) =>
+        e.Data.GetData(DataFormats.FileDrop) is string[] tous ? [.. tous.Where(f => Fichier.Extensions.Contains(Path.GetExtension(f).ToLowerInvariant()))] : [];
 
     void SurvolDeFichier(object s, DragEventArgs e)
     {
-        var bon = FichierDe(e) is not null && !Occupe && Emplacements.Modeles.Prets;
+        var combien = FichiersDe(e).Count;
+        // Pendant un direct, non ; pendant un fichier, les autres prennent la suite.
+        var bon = combien > 0 && _direct is null or { DeFichier: true } && Emplacements.Modeles.Prets;
+        DepotTexte.Text = combien > 1 ? $"Lâche les {combien} fichiers pour les transcrire" : "Lâche le fichier pour le transcrire";
         e.Effects = bon ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
         Depot.Visibility = bon ? Visibility.Visible : Visibility.Collapsed;
@@ -213,18 +284,20 @@ public partial class FenetrePrincipale : Window
     async void DepotDeFichier(object s, DragEventArgs e)
     {
         Depot.Visibility = Visibility.Collapsed;
-        if (FichierDe(e) is { } f && !Occupe) await _accueil.TranscrireAsync(f);
+        if (_direct is null or { DeFichier: true } && Emplacements.Modeles.Prets) await TranscrireAsync(FichiersDe(e));
     }
 
     // ---- Le reste ----
 
     void OuvrirLesReglages(object s, RoutedEventArgs e)
     {
-        var avant = Reglages.Actuels.Dossier;
+        var avant = (Reglages.Actuels.Dossier, Reglages.Actuels.JoursDuSon);
         new FenetreReglages { Owner = this }.ShowDialog();
         (Page.Content as PageTranscription)?.Redessiner();
+        _direct?.Apprendre();
         _accueil.Actualiser();
-        if (avant != Reglages.Actuels.Dossier) _ = ChargerAsync();
+        ((App)Application.Current).Veiller();
+        if (avant != (Reglages.Actuels.Dossier, Reglages.Actuels.JoursDuSon)) _ = Charger();
     }
 
     async Task ChercherUneVersionAsync()
@@ -246,6 +319,8 @@ public partial class FenetrePrincipale : Window
     void InstallerLaVersion(object s, RoutedEventArgs e)
     {
         if (Occupe) { MessageBox.Show(this, "Termine d'abord la transcription en cours.", Title); return; }
+        // Cette commande arrête l'application net : l'icône près de l'horloge resterait affichée.
+        ((App)Application.Current).RetirerLIcone();
         _versions!.ApplyUpdatesAndRestart(_version!);
     }
 }

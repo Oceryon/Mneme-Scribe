@@ -33,7 +33,7 @@
         <Border x:Name="Depot" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Background="#CC101828">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <TextBlock Style="{StaticResource Icone}" Text="&#xE8E5;" FontSize="46" Foreground="White" HorizontalAlignment="Center" />
-                <TextBlock Text="Lâche le fichier pour le transcrire" Foreground="White" FontSize="22" Margin="0,16,0,0" />
+                <TextBlock x:Name="DepotTexte" Text="Lâche le fichier pour le transcrire" Foreground="White" FontSize="22" Margin="0,16,0,0" />
             </StackPanel>
         </Border>
     </Grid>

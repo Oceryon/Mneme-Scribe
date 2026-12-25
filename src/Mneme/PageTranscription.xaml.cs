@@ -30,9 +30,14 @@ public partial class PageTranscription : UserControl
     FenetreSousTitres? _sousTitres;
     bool _suivre = true, _parCode, _lit, _lecteurOuvert;
     int _redessin, _trouve = -1;
+    bool _silenceSignale;
+    /// <summary>Dix minutes sans un mot : la réunion est sans doute finie, et l'écoute oubliée.</summary>
+    const double SilenceSuspect = 600;
 
     public Reunion Reunion { get; }
     public bool EnClôture { get; private set; }
+    /// <summary>C'est un fichier qui est en cours de transcription, pas une écoute.</summary>
+    internal bool DeFichier => _direct?.Genre == Genre.Fichier;
     /// <summary>Mot cherché dans la liste de gauche, à retrouver à l'ouverture.</summary>
     public string AChercher { set { if (value.Length > 0) Chercher.Text = value; } }
 
@@ -90,7 +95,7 @@ public partial class PageTranscription : UserControl
         }
         var fichier = _direct?.Genre == Genre.Fichier;
         Progression.Visibility = fichier ? Visibility.Visible : Visibility.Collapsed;
-        BoutonPause.Visibility = BoutonSousTitres.Visibility = Voyant.Visibility = Chrono.Visibility = direct && !fichier ? Visibility.Visible : Visibility.Collapsed;
+        BoutonPause.Visibility = BoutonMarquer.Visibility = BoutonSousTitres.Visibility = Voyant.Visibility = Chrono.Visibility = direct && !fichier ? Visibility.Visible : Visibility.Collapsed;
         TerminerTexte.Text = fichier ? "Arrêter là" : "Terminer";
         NiveauMicro.Visibility = _direct?.Genre is Genre.EnLigne or Genre.SurPlace ? Visibility.Visible : Visibility.Collapsed;
         NiveauOrdinateur.Visibility = _direct?.Genre is Genre.EnLigne or Genre.Ordinateur ? Visibility.Visible : Visibility.Collapsed;
@@ -101,6 +106,7 @@ public partial class PageTranscription : UserControl
         lock (Reunion)
         {
             var voulus = Tour.Decouper(Reunion.Repliques);
+            var marques = Reunion.Marques([.. voulus.Select(t => t[0].Debut)]);
             // Un tour se reconnaît à sa première réplique : seuls ceux qui ont changé sont redessinés.
             var i = 0;
             for (; i < voulus.Count; i++)
@@ -113,7 +119,7 @@ public partial class PageTranscription : UserControl
                     else _tours.Insert(i, new());
                 }
                 else if (i >= _tours.Count) _tours.Add(new());
-                _tours[i].Remplir(voulus[i], Reunion);
+                _tours[i].Remplir(voulus[i], Reunion, marques.Contains(i));
             }
             while (_tours.Count > voulus.Count) _tours.RemoveAt(_tours.Count - 1);
 
@@ -121,12 +127,15 @@ public partial class PageTranscription : UserControl
             var personnes = gens > 1 ? $" · {gens} personnes" : "";
             var invites = Reunion.Invites.Count switch { 0 => "", 1 => " · 1 invité", var n => $" · {n} invités" };
             SousTitre.Text = $"{Reunion.Date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))}{(_direct is null ? $" · {Reunion.Heure(Reunion.Duree)}" : "")}{personnes}{invites}";
+            SousTitre.ToolTip = gens > 1 ? string.Join("\n", LesTempsDeParole()) : null;
         }
         Vide.Visibility = _tours.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Vide.Text = _direct is null ? "Aucune parole n'a été entendue dans cet enregistrement." : _direct.Genre == Genre.Fichier ? "Lecture du fichier…" : _direct.EnPause ? "" : "J'écoute. Le texte s'écrit ici dès que quelqu'un parle.";
         if (_suivre && _direct is not null) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Defilement?.ScrollToEnd());
         if (Cherche.Length > 0) Compter();
     }
+
+    IEnumerable<string> LesTempsDeParole() => Reunion.TempsDeParole().Select(t => $"{t.Nom} : {Reunion.Heure(t.Secondes)} ({t.Part:P0})");
 
     ScrollViewer? Defilement => Liste.Template.FindName("Defilement", Liste) as ScrollViewer;
 
@@ -175,11 +184,15 @@ public partial class PageTranscription : UserControl
             {
                 var fait = Math.Max(0, d.Position - d.Attente);
                 BarreFichier.Value = fait / d.DureeDuFichier;
-                ProgressionTexte.Text = d.Pret ? $"{Reunion.Heure(fait)} sur {Reunion.Heure(d.DureeDuFichier)}" : "Chargement du modèle…";
+                ProgressionTexte.Text = d.Pret ? $"{Reunion.Heure(fait)} sur {Reunion.Heure(d.DureeDuFichier)}{_fenetre.EnAttente switch { 0 => "", 1 => ", puis 1 autre fichier", var n => $", puis {n} autres fichiers" }}" : "Chargement du modèle…";
             }
+            double silence; lock (Reunion) silence = d.Genre == Genre.Fichier || d.EnPause ? 0 : Reunion.SilenceA(d.Position - d.Attente);
+            if (silence < SilenceSuspect) _silenceSignale = false;
+            else if (!_silenceSignale) { _silenceSignale = true; _fenetre.Clignoter(); }
             var avis = d.EnPause ? "En pause : rien n'est écouté."
                 : d.Genre != Genre.Fichier && d.Pret && d.Niveau(Voie.Micro) is not null && d.Peripherique(Voie.Micro) is null ? "Aucun micro n'est accessible. Branche-en un, ou vérifie dans les Paramètres de Windows (Confidentialité et sécurité, Microphone) que les applications de bureau y ont droit."
                 : d.Genre != Genre.Fichier && d.Attente > 25 ? $"Ce PC n'écrit pas aussi vite que ça parle : {d.Attente:0} secondes de retard. Rien n'est perdu, le texte rattrapera."
+                : silence >= SilenceSuspect ? $"Personne ne parle depuis {silence / 60:0} minutes. Si la réunion est finie, pense à terminer."
                 : "";
             AvisTexte.Text = avis;
             Avis.Visibility = avis.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -207,7 +220,72 @@ public partial class PageTranscription : UserControl
         Dessiner();
     }
 
-    async void Terminer(object s, RoutedEventArgs e) => await TerminerAsync();
+    async void Terminer(object s, RoutedEventArgs e)
+    {
+        // « Arrêter là » vaut pour toute la série de fichiers.
+        _fenetre.OublierLaFile();
+        await TerminerAsync();
+    }
+
+    // ---- Moments importants ----
+
+    async void MarquerMaintenant(object s, RoutedEventArgs e)
+    {
+        if (_direct is not { } d || DeFichier) return;
+        lock (Reunion) Reunion.Moments.Add(Math.Round(d.Position, 1));
+        d.Modifier();
+        MarquerIcone.Text = "\uE735"; await Task.Delay(1200); MarquerIcone.Text = "\uE734";
+    }
+
+    void MarquerLePassage(object s, RoutedEventArgs e)
+    {
+        var i = _tours.IndexOf(TourDe(s));
+        if (i < 0) return;
+        lock (Reunion)
+        {
+            var debuts = _tours.Select(t => t.Repliques[0].Debut).ToList();
+            if (!_tours[i].Marque) Reunion.Moments.Add(debuts[i]);
+            else Reunion.Moments.RemoveAll(m => { var q = debuts.Count - 1; while (q > 0 && debuts[q] > m + 0.05) q--; return q == i; });
+        }
+        Enregistrer();
+    }
+
+    void AllerAu(Tour t)
+    {
+        _suivre = false;
+        if (_tours.IndexOf(t) is >= 0 and var i) Panneau(Liste)?.BringIndexIntoViewPublic(i);
+    }
+
+    // ---- Propositions ----
+
+    Action? _offre;
+
+    void Offrir(string texte, string non, string? oui = null, Action? geste = null)
+    {
+        (OffreTexte.Text, OffreNon.Content, OffreOui.Content, _offre) = (texte, non, oui, geste);
+        OffreOui.Visibility = oui is null ? Visibility.Collapsed : Visibility.Visible;
+        Offre.Visibility = Visibility.Visible;
+    }
+
+    void RefuserLOffre(object s, RoutedEventArgs e) => Offre.Visibility = Visibility.Collapsed;
+    void AccepterLOffre(object s, RoutedEventArgs e) { Offre.Visibility = Visibility.Collapsed; _offre?.Invoke(); }
+
+    internal void Apprendre() => _direct?.Apprendre();
+
+    /// <summary>Après une correction : si elle porte sur un nom, propose de la faire partout, ici et à l'avenir.</summary>
+    void ProposerDApprendre(string avant, string apres)
+    {
+        Offre.Visibility = Visibility.Collapsed;
+        if (Mneme.Parole.Corrections.Deduire(avant, apres) is not var (entendu, ecrit) || Reglages.Actuels.ListeDesCorrections().Contains((entendu, ecrit))) return;
+        Offrir($"Toujours écrire « {ecrit} » quand Mnémé entend « {entendu} » ?", "Non", "Oui, partout", () =>
+        {
+            Reglages.Actuels.Apprendre(entendu, ecrit);
+            _direct?.Apprendre();
+            var regle = new Mneme.Parole.Corrections([(entendu, ecrit)]);
+            lock (Reunion) foreach (var r in Reunion.Repliques) r.Texte = regle.Appliquer(r.Texte);
+            Enregistrer();
+        });
+    }
 
     internal async Task TerminerAsync()
     {
@@ -280,7 +358,7 @@ public partial class PageTranscription : UserControl
     void Valider(Tour t)
     {
         if (!t.Edite) return;
-        var texte = t.Texte.Trim();
+        var (texte, ancien) = (t.Texte.Trim(), string.Join(" ", t.Repliques.Select(r => r.Texte)));
         t.Editer(false);
         lock (Reunion)
         {
@@ -291,6 +369,7 @@ public partial class PageTranscription : UserControl
             foreach (var r in texte.Length > 0 ? avant.Skip(1) : avant) Reunion.Repliques.Remove(r);
         }
         Enregistrer();
+        ProposerDApprendre(ancien, texte);
     }
 
     void MenuDuLocuteur(object s, RoutedEventArgs e)
@@ -449,7 +528,8 @@ public partial class PageTranscription : UserControl
     void Touche(object s, KeyEventArgs e)
     {
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
-        if (e.Key == Key.F) { Chercher.Focus(); Chercher.SelectAll(); e.Handled = true; }
+        if (e.Key == Key.M && _direct is not null) { MarquerMaintenant(this, e); e.Handled = true; }
+        else if (e.Key == Key.F) { Chercher.Focus(); Chercher.SelectAll(); e.Handled = true; }
         else if (e.Key == Key.Space && BarreLecture.IsVisible) { LireOuArreter(this, e); e.Handled = true; }
     }
 
@@ -494,12 +574,23 @@ public partial class PageTranscription : UserControl
 
     // ---- Sorties ----
 
+    bool Copier(Func<Reunion, string> quoi)
+    {
+        FinirLaSaisie();
+        string t; lock (Reunion) t = quoi(Reunion);
+        // Le presse-papier peut être tenu un instant par une autre application.
+        try { Clipboard.SetDataObject(t, true); return true; }
+        catch (System.Runtime.InteropServices.COMException x) { Emplacements.Noter(x); MessageBox.Show(_fenetre, "Le presse-papier est occupé par une autre application. Réessaie.", "Mnémé Scribe"); return false; }
+    }
+
+    void CopierPourUnCompteRendu()
+    {
+        if (Copier(Exports.PourCompteRendu)) Offrir("Copié, avec la consigne de rédiger un compte rendu. Colle-le dans l'assistant de ton choix ; s'il est en ligne, la réunion sort alors de ton PC.", "Compris");
+    }
+
     async void Copier(object s, RoutedEventArgs e)
     {
-        string t; lock (Reunion) t = Exports.Texte(Reunion);
-        // Le presse-papier peut être tenu un instant par une autre application.
-        try { Clipboard.SetDataObject(t, true); }
-        catch (System.Runtime.InteropServices.COMException x) { Emplacements.Noter(x); MessageBox.Show(_fenetre, "Le presse-papier est occupé par une autre application. Réessaie.", "Mnémé Scribe"); return; }
+        if (!Copier(Exports.Texte)) return;
         CopierIcone.Text = "\uE73E"; await Task.Delay(1500); CopierIcone.Text = "\uE8C8";
     }
 
@@ -520,6 +611,19 @@ public partial class PageTranscription : UserControl
     void Plus(object s, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)s };
+        if (_tours.Count > 0) Ajouter(menu, "Copier pour un compte rendu par une IA", CopierPourUnCompteRendu);
+        if (_tours.Where(t => t.Marque).ToList() is { Count: > 0 } marques)
+        {
+            var moments = new MenuItem { Header = "Moments importants" }; menu.Items.Add(moments);
+            foreach (var t in marques) Ajouter(moments, $"{t.Heure}  {t.Nom} : {Court(string.Join(" ", t.Repliques.Select(r => r.Texte)))}", () => AllerAu(t));
+        }
+        lock (Reunion)
+            if (LesTempsDeParole().ToList() is { Count: > 1 } temps)
+            {
+                var parole = new MenuItem { Header = "Temps de parole" }; menu.Items.Add(parole);
+                foreach (var t in temps) Ajouter(parole, t, () => { });
+            }
+        static string Court(string t) => t.Length > 60 ? t[..60].TrimEnd() + "…" : t;
         Ajouter(menu, "Ouvrir le dossier", () => Process.Start(new ProcessStartInfo(Reunion.Dossier) { UseShellExecute = true })?.Dispose());
         if (_direct is null)
         {

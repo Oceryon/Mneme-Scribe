@@ -21,6 +21,8 @@ public sealed class Tour : INotifyPropertyChanged
     public string Heure { get; private set; } = "";
     public Replique? Lue { get; private set; }
     public bool Edite { get; private set; }
+    /// <summary>Un moment important y a été marqué.</summary>
+    public bool Marque { get; private set; }
     public string Texte { get; set; } = "";
     public int Locuteur => Repliques[0].Locuteur;
 
@@ -30,16 +32,16 @@ public sealed class Tour : INotifyPropertyChanged
 
     string _signature = "";
 
-    public void Remplir(IReadOnlyList<Replique> repliques, Reunion r)
+    public void Remplir(IReadOnlyList<Replique> repliques, Reunion r, bool marque)
     {
         var nom = r.NomDe(repliques[0].Locuteur);
         // Les répliques sont modifiables : c'est leur contenu qui dit s'il faut redessiner, pas la liste.
-        var signature = $"{nom}\n{repliques[0].Locuteur}\n{string.Join("\n", repliques.Select(x => x.Texte))}";
+        var signature = $"{marque}\n{nom}\n{repliques[0].Locuteur}\n{string.Join("\n", repliques.Select(x => x.Texte))}";
         var meme = signature == _signature;
         Repliques = repliques;
         if (meme) return;
         _signature = signature;
-        Nom = nom;
+        (Nom, Marque) = (nom, marque);
         Initiales = string.Concat(nom.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(m => char.ToUpper(m[0])));
         Teinte = Teintes[repliques[0].Locuteur % Teintes.Length];
         Heure = Reunion.Heure(repliques[0].Debut);

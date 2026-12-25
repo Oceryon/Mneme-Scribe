@@ -10,12 +10,12 @@ static class Programme
     static void Main(string[] args)
     {
         // À faire avant tout le reste : l'installateur et les mises à jour relancent l'exécutable avec leurs propres arguments.
-        VelopackApp.Build().OnBeforeUninstallFastCallback(_ => Emplacements.EffacerLesModeles()).Run();
+        VelopackApp.Build().OnBeforeUninstallFastCallback(_ => { Emplacements.EffacerLesModeles(); Veille.AvecWindows = false; }).Run();
         using var unique = new Mutex(true, @"Local\MnemeScribe" + Emplacements.Suffixe, out var premier);
         using var appel = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MnemeScribe.Montrer" + Emplacements.Suffixe);
         // Déjà ouverte : on la ramène devant, deux enregistrements en même temps n'ont pas de sens.
         if (!premier) { appel.Set(); return; }
-        var app = new App(args.FirstOrDefault(System.IO.File.Exists));
+        var app = new App(args.FirstOrDefault(System.IO.File.Exists), args.Contains(Veille.EnRetrait));
         app.InitializeComponent();
         var veille = ThreadPool.RegisterWaitForSingleObject(appel, (_, _) => app.Dispatcher.BeginInvoke(app.Montrer), null, Timeout.Infinite, false);
         app.Run();
@@ -26,7 +26,9 @@ static class Programme
 public partial class App : Application
 {
     readonly string? _fichier;
-    public App(string? fichier) => _fichier = fichier;
+    readonly bool _enRetrait;
+    Veille? _veille;
+    public App(string? fichier, bool enRetrait) => (_fichier, _enRetrait) = (fichier, enRetrait);
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -36,12 +38,36 @@ public partial class App : Application
         ThemeMode = r.Theme switch { "clair" => ThemeMode.Light, "sombre" => ThemeMode.Dark, _ => ThemeMode.System };
         var f = new FenetrePrincipale(_fichier);
         MainWindow = f;
-        f.Show();
+        // À la fermeture de Windows, rien ne doit rester près de l'horloge à retenir la session.
+        SessionEnding += (_, _) => f.PourDeBon = true;
+        Exit += (_, _) => RetirerLIcone();
+        Veiller();
+        if (!_enRetrait || _veille is null) f.Show();
+    }
+
+    /// <summary>Met en place ou retire l'icône près de l'horloge, selon les réglages.</summary>
+    internal void Veiller()
+    {
+        var voulue = Reglages.Actuels.Proposer;
+        if (voulue == _veille is not null) return;
+        if (voulue) _veille = new((FenetrePrincipale)MainWindow);
+        else RetirerLIcone();
+    }
+
+    internal void RetirerLIcone() { _veille?.Dispose(); _veille = null; }
+
+    /// <summary>Vrai si la fenêtre peut se fermer sans que l'application s'arrête.</summary>
+    internal bool Retirer()
+    {
+        if (_veille is null) return false;
+        _veille.ExpliquerLeRetrait();
+        return true;
     }
 
     public void Montrer()
     {
         if (MainWindow is not { } f) return;
+        if (!f.IsVisible) { f.Show(); ((FenetrePrincipale)f).Revenir(); }
         if (f.WindowState == WindowState.Minimized) f.WindowState = WindowState.Normal;
         f.Activate();
     }

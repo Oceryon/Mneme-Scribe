@@ -16,6 +16,8 @@ public partial class FenetreReglages : Window
         LireOutlook.IsEnabled = Mneme.Agenda.Outlook.Installe;
         OutlookTexte.Text = LireOutlook.IsEnabled ? "Sur ce PC, sans connexion. Le nouvel Outlook ne le permet pas : donne plutôt son adresse ci-dessous."
             : "Outlook classique n'est pas installé ici. Pour le nouvel Outlook, donne son adresse ci-dessous.";
+        (Proposer.IsChecked, AvecWindows.IsChecked) = (r.Proposer, Veille.AvecWindows);
+        Jours.SelectedItem = Jours.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == $"{r.JoursDuSon}") ?? Jours.Items[0];
         Theme.SelectedItem = Theme.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == r.Theme) ?? Theme.Items[0];
         Version.Text = $"Mnémé Scribe {typeof(App).Assembly.GetName().Version!.ToString(3)}";
     }
@@ -40,6 +42,14 @@ public partial class FenetreReglages : Window
     void Valider(object s, RoutedEventArgs e)
     {
         var r = Reglages.Actuels;
+        var jours = int.Parse((string)((ComboBoxItem)Jours.SelectedItem).Tag);
+        if (jours != r.JoursDuSon && Menage.Compter(Dossier.Text, jours) is > 0 and var vieux
+            && MessageBox.Show(this, $"{(vieux == 1 ? "Un enregistrement a" : $"{vieux} enregistrements ont")} déjà dépassé ce délai. Le son ira tout de suite à la Corbeille, le texte restera. Continuer ?", Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        (r.JoursDuSon, r.Proposer) = (jours, Proposer.IsChecked == true);
+        var avecWindows = r.Proposer && AvecWindows.IsChecked == true;
+        if (avecWindows != Veille.AvecWindows)
+            try { Veille.AvecWindows = avecWindows; }
+            catch (Exception x) when (x is UnauthorizedAccessException or System.IO.IOException or System.Security.SecurityException) { Emplacements.Noter(x); MessageBox.Show(this, "Windows refuse que Mnémé s'ouvre avec lui.", Title); }
         r.MonNom = MonNom.Text.Trim() is { Length: > 0 } n ? n : "Moi";
         r.Corrections = Corrections.Text.ReplaceLineEndings("\n").Trim();
         (r.AnnulerLEcho, r.ChercherLesVersions, r.TailleDuTexte) = (Echo.IsChecked == true, Versions.IsChecked == true, Taille.Value);

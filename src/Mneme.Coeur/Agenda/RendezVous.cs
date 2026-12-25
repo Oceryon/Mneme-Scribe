@@ -20,6 +20,10 @@ public sealed record RendezVous(string Titre, DateTime Debut, DateTime Fin, IRea
         // Un créneau bloqué pour soi passe après une vraie réunion ; et à la fin de l'une, c'est la suivante qu'on rejoint.
         .OrderByDescending(r => r.Invites.Count > 0).ThenBy(r => (r.Debut - maintenant).Duration()).FirstOrDefault();
 
+    /// <summary>La réunion qui commence, à proposer : pas un créneau que la personne se réserve, ni une réunion déjà bien entamée.</summary>
+    public static RendezVous? AProposer(IEnumerable<RendezVous> tous, DateTime maintenant) =>
+        EnCours(tous.Where(r => (r.Invites.Count > 0 || r.Lieu.Length > 0) && r.Debut.AddMinutes(-1) <= maintenant && r.Debut.AddMinutes(10) > maintenant), maintenant);
+
     /// <summary>Réunit plusieurs agendas : la même réunion, présente dans deux d'entre eux, n'y est plus qu'une fois, la mieux renseignée.</summary>
     public static List<RendezVous> Reunir(IEnumerable<RendezVous> tous) =>
         [.. tous.GroupBy(r => (r.Titre.Trim().ToUpperInvariant(), r.Debut)).Select(g => g.OrderBy(r => r.Ecarte).ThenByDescending(r => r.Invites.Count).ThenByDescending(r => r.Description.Length).First()).OrderBy(r => r.Debut).ThenBy(r => r.Titre)];

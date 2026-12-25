@@ -1,5 +1,16 @@
 # Nouveautés
 
+## 1.2.0 - 25/12/2026
+
+- **Elle apprend de tes corrections.** Corrige un nom ou un sigle dans le texte : elle propose de toujours l'écrire ainsi, ici et dans les prochaines transcriptions.
+- **Moments importants** : une étoile pendant l'écoute (Ctrl + M) ou sur un passage après coup. Ils se retrouvent dans le menu et dans les exports.
+- **Temps de parole** de chacun, dans le menu et au survol du sous-titre.
+- **Plusieurs fichiers d'un coup**, transcrits l'un après l'autre.
+- **Copier pour un compte rendu** : le texte, précédé d'une consigne prête pour l'assistant d'IA de ton choix.
+- **Proposer de transcrire** quand une réunion de l'agenda commence. À activer dans les réglages : Mnémé reste alors près de l'horloge, et n'écoute rien sans ton accord.
+- **Fin oubliée** : après dix minutes sans un mot, elle te le signale.
+- **Enregistrements audio** : ils peuvent aller à la Corbeille après une semaine, un mois, trois mois ou un an. Le texte reste.
+
 ## 1.1.0 - 25/12/2026
 
 L'agenda donne son contexte à la transcription.

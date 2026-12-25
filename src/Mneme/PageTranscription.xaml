@@ -3,7 +3,7 @@
         <BooleanToVisibilityConverter x:Key="Visible" />
         <DataTemplate x:Key="ModeleTour" DataType="{x:Type l:Tour}">
             <Grid Margin="0,0,0,20" Background="Transparent">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="50" /><ColumnDefinition /><ColumnDefinition Width="44" /></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="50" /><ColumnDefinition /><ColumnDefinition Width="76" /></Grid.ColumnDefinitions>
                 <Border Width="34" Height="34" CornerRadius="17" Background="{Binding Teinte}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0">
                     <TextBlock Text="{Binding Initiales}" Foreground="White" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
@@ -15,10 +15,13 @@
                     <l:Paragraphe x:Name="Texte" Tour="{Binding}" Cherche="{Binding Cherche, ElementName=Racine}" FontSize="{Binding TailleDuTexte, ElementName=Racine}" LineHeight="{Binding Interligne, ElementName=Racine}" />
                     <TextBox x:Name="Saisie" Visibility="Collapsed" Text="{Binding Texte, UpdateSourceTrigger=PropertyChanged}" FontSize="{Binding TailleDuTexte, ElementName=Racine}" TextWrapping="Wrap" AcceptsReturn="False" SpellCheck.IsEnabled="True" Language="fr-FR" LostKeyboardFocus="FinDeSaisie" PreviewKeyDown="ToucheDeSaisie" IsVisibleChanged="SaisieVisible" AutomationProperties.Name="Texte à corriger" />
                 </StackPanel>
+                <Button x:Name="Etoile" Grid.Column="2" Style="{StaticResource BoutonNu}" Opacity="0" Margin="0,0,32,0" VerticalAlignment="Top" HorizontalAlignment="Right" ToolTip="Marquer comme important, ou retirer la marque" AutomationProperties.Name="Marquer ce passage" Click="MarquerLePassage"><TextBlock x:Name="EtoileIcone" Style="{StaticResource Icone}" Text="&#xE734;" FontSize="14" /></Button>
                 <Button x:Name="Crayon" Grid.Column="2" Style="{StaticResource BoutonNu}" Opacity="0" VerticalAlignment="Top" HorizontalAlignment="Right" ToolTip="Corriger ce passage" AutomationProperties.Name="Corriger ce passage" Click="Corriger"><TextBlock Style="{StaticResource Icone}" Text="&#xE70F;" FontSize="14" /></Button>
             </Grid>
             <DataTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Crayon" Property="Opacity" Value="1" /></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Crayon" Property="Opacity" Value="1" /><Setter TargetName="Etoile" Property="Opacity" Value="1" /></Trigger>
+                <Trigger SourceName="Etoile" Property="IsKeyboardFocused" Value="True"><Setter TargetName="Etoile" Property="Opacity" Value="1" /></Trigger>
+                <DataTrigger Binding="{Binding Marque}" Value="True"><Setter TargetName="Etoile" Property="Opacity" Value="1" /><Setter TargetName="EtoileIcone" Property="Text" Value="&#xE735;" /><Setter TargetName="EtoileIcone" Property="Foreground" Value="#D08A00" /></DataTrigger>
                 <Trigger SourceName="Crayon" Property="IsKeyboardFocused" Value="True"><Setter TargetName="Crayon" Property="Opacity" Value="1" /></Trigger>
                 <DataTrigger Binding="{Binding Edite}" Value="True"><Setter TargetName="Texte" Property="Visibility" Value="Collapsed" /><Setter TargetName="Saisie" Property="Visibility" Value="Visible" /></DataTrigger>
             </DataTemplate.Triggers>
@@ -49,10 +52,20 @@
             <TextBlock x:Name="AvisTexte" TextWrapping="Wrap" />
         </Border>
 
+        <!-- Une proposition ou une information, à laquelle on peut ne pas répondre. -->
+        <Border x:Name="Offre" DockPanel.Dock="Top" Visibility="Collapsed" Margin="34,0,34,8" Padding="14,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="1">
+            <DockPanel>
+                <Button x:Name="OffreNon" DockPanel.Dock="Right" Padding="12,5" Margin="8,0,0,0" Click="RefuserLOffre" />
+                <Button x:Name="OffreOui" DockPanel.Dock="Right" Padding="12,5" Margin="12,0,0,0" Style="{DynamicResource AccentButtonStyle}" Click="AccepterLOffre" />
+                <TextBlock x:Name="OffreTexte" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
         <!-- En direct : commandes et niveaux. -->
         <Border x:Name="BarreDirect" DockPanel.Dock="Bottom" Visibility="Collapsed" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="34,12,24,12">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="BoutonMarquer" Margin="0,0,8,0" Padding="11,7" Click="MarquerMaintenant" ToolTip="Marquer ce moment comme important (Ctrl + M)" AutomationProperties.Name="Marquer ce moment"><TextBlock x:Name="MarquerIcone" Style="{StaticResource Icone}" Text="&#xE734;" /></Button>
                     <Button x:Name="BoutonSousTitres" Margin="0,0,8,0" Padding="14,7" Click="MontrerLesSousTitres" ToolTip="Une petite fenêtre par-dessus les autres"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE7F0;" Margin="0,0,8,0" /><TextBlock Text="Sous-titres" /></StackPanel></Button>
                     <Button x:Name="BoutonPause" Margin="0,0,8,0" Padding="14,7" Click="Pause"><StackPanel Orientation="Horizontal"><TextBlock x:Name="PauseIcone" Style="{StaticResource Icone}" Text="&#xE769;" Margin="0,0,8,0" /><TextBlock x:Name="PauseTexte" Text="Pause" /></StackPanel></Button>
                     <Button x:Name="BoutonTerminer" Style="{DynamicResource AccentButtonStyle}" Padding="16,7" Click="Terminer"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE71A;" Margin="0,0,8,0" /><TextBlock x:Name="TerminerTexte" Text="Terminer" /></StackPanel></Button>

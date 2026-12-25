@@ -102,6 +102,9 @@ sealed partial class Enregistreur : IDisposable
         s?.Connaitre(autres, Genre == Genre.EnLigne && r.SeulAuMicro);
     }
 
+    /// <summary>Les mots à corriger ont changé dans les réglages : la suite en tient compte.</summary>
+    public void Apprendre() { Session? s; lock (_verrou) s = _session; s?.Apprendre(Reglages.Actuels.ListeDesCorrections()); }
+
     void LireLeFichier(Session session)
     {
         try
