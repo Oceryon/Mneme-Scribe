@@ -80,7 +80,7 @@ public partial class FenetreEssai : Window
             }
             var e = _etats[v];
             nom.Text = e.Nom ?? "Aucun appareil";
-            barre.Value = Enregistreur.Echelle(e.Fort);
+            barre.Value = Son.Echelle(e.Fort);
             var (avis, tous) = _regards[v];
             var ailleurs = avis.Regarder(depuis, _prises[v].Id, tous.Lire());
             if (ailleurs is not null) _autre ??= (v, ailleurs);

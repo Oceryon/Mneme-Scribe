@@ -1,0 +1,186 @@
+@page "/lire/{Dossier}"
+@inherits Ecran
+@if (_r is { } r)
+{
+    <main class="page lire">
+        <header class="tete">
+            <a class="rond" href="" aria-label="Retour à la liste"><Icone Nom="retour" /></a>
+            <button type="button" class="rond" aria-label="Notes" @onclick="() => _notes.Ouvrir()"><Icone Nom="note" /></button>
+            <button type="button" class="rond" aria-label="Partager" @onclick="() => _partager.Ouvrir()"><Icone Nom="partager" /></button>
+            <button type="button" class="rond" aria-label="Autres gestes" @onclick="() => _plus.Ouvrir()"><Icone Nom="plus" /></button>
+        </header>
+        <textarea class="titre" rows="1" aria-label="Titre" @onchange="Renommer" value="@r.Titre"></textarea>
+        <p class="discret">@r.Date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", Francais) · @Gens.Longueur(r.Duree)</p>
+        @if (Reecriture) { <p class="alerte">Tiron l'écrit à nouveau. Le texte ci-dessous sera remplacé à la fin.</p> }
+        else if (_reste > 5) { <div class="alerte"><p>L'enregistrement continue @Gens.Longueur(_reste) après le texte : l'écriture a dû être interrompue.</p><button type="button" class="bouton" @onclick="Reecrire">Écrire le tout à nouveau</button></div> }
+        @if (r.Notes.Trim().Length > 0) { <button type="button" class="carte extrait" @onclick="() => _notes.Ouvrir()">@r.Notes.Trim()</button> }
+        <div class="texte">
+            @if (r.Repliques.Count == 0) { <p class="vide">Rien n'a été entendu.</p> }
+            <Passages Reunion="r" Etat="_etat" Joue="_joue" SurPassage="Corriger" SurNom="Nommer" />
+        </div>
+    </main>
+    @if (_son)
+    {
+        <nav class="quai lecteur" aria-label="Réécoute">
+            <input type="range" min="0" max="@Math.Max(1, (int)Appareil.Lecteur.Duree)" value="@((int)_position)" aria-label="Position" @onchange="Aller" />
+            <div class="commandes">
+                <span class="temps">@Reunion.Heure(_position)</span>
+                <button type="button" class="rond" aria-label="Reculer de 5 secondes" @onclick="() => Jouer(Math.Max(0, _position - 5))"><Icone Nom="reculer" /></button>
+                <button type="button" class="ecouter seul" aria-label="@(Appareil.Lecteur.Joue ? "Arrêter la lecture" : "Réécouter")" @onclick="Basculer"><Icone Nom="@(Appareil.Lecteur.Joue ? "pause" : "jouer")" /></button>
+                <button type="button" class="vitesse" aria-label="Vitesse" @onclick="Vitesse">× @Appareil.Lecteur.Vitesse.ToString("0.##", Francais)</button>
+                <span class="temps">@Reunion.Heure(Appareil.Lecteur.Duree)</span>
+            </div>
+        </nav>
+    }
+    <Corriger @ref="_corriger" SurChange="Modifie" SurJouer="@(_son ? EventCallback.Factory.Create<double>(this, Jouer) : default)" />
+    <Nommer @ref="_nommer" SurChange="Modifie" />
+    <Feuille @ref="_notes" Titre="Notes"><textarea class="notes" rows="9" aria-label="Notes" placeholder="Ce que tu veux retenir" value="@r.Notes" @oninput="Noter" @onchange="@(() => Atelier.Enregistrer(r))"></textarea></Feuille>
+    <Feuille @ref="_partager" Titre="Partager">
+        <div class="menu">
+            <button type="button" @onclick="@(() => Partager(".txt"))"><b>Le texte</b><small>Un fichier lisible partout</small></button>
+            <button type="button" @onclick="@(() => Partager(".docx"))"><b>Un document Word</b></button>
+            <button type="button" @onclick="@(() => Partager(".tiron"))"><b>Vers Tiron sur le PC</b><small>Texte, noms, notes@(r.CheminAudio is null ? "" : " et enregistrement") dans un fichier que l'appli du PC ouvre</small></button>
+            <button type="button" @onclick="@(() => Copier(Exports.Texte(r), "Texte copié."))"><b>Copier le texte</b></button>
+            <button type="button" @onclick="@(() => Copier(Exports.PourCompteRendu(r, Atelier.Reglages.Consigne), "Copié avec sa consigne. Colle-le dans l'assistant de ton choix : s'il est en ligne, le texte sort du téléphone."))"><b>Copier pour un compte rendu</b><small>Avec la consigne à donner à un assistant</small></button>
+        </div>
+    </Feuille>
+    <Feuille @ref="_plus" Titre="Autres gestes">
+        <div class="menu">
+            @if (_son && !Reecriture && r.Repliques.Count > 1 && Atelier.Modeles.Prets) { <button type="button" @onclick="Combien"><b>Combien de personnes parlaient ?</b><small>Tiron réécoute et range les voix en conséquence</small></button> }
+            @if (_son && !Reecriture && !r.Repliques.Exists(x => x.Voie == Voie.Ordinateur)) { <button type="button" @onclick="Reecrire"><b>Écrire à nouveau depuis le son</b><small>Tes corrections et les noms seront perdus, pas tes notes</small></button> }
+            @if (r.TempsDeParole() is { Count: > 1 } temps)
+            {
+                <div class="parole"><b>Temps de parole</b>@foreach (var (nom, _, part) in temps) {<span>@nom</span><meter value="@part.ToString(System.Globalization.CultureInfo.InvariantCulture)" max="1"></meter><span>@((part * 100).ToString("0")) %</span>}</div>
+            }
+            <button type="button" class="danger" @onclick="Jeter"><b>Supprimer la transcription</b><small>Récupérable trente jours dans les réglages</small></button>
+        </div>
+    </Feuille>
+    <Feuille @ref="_combien" Titre="Combien de personnes parlaient ?">
+        @if (_avance is { } a) { <progress value="@a.ToString(System.Globalization.CultureInfo.InvariantCulture)" max="1" aria-label="Avancement"></progress><p class="discret">Tiron réécoute les voix…</p> }
+        else { <div class="choix nombres">@for (var i = 1; i <= 8; i++) { var n = i; <button type="button" class="puce" @onclick="() => Ranger(n)">@n</button> }</div> }
+    </Feuille>
+}
+else if (_cherche)
+{
+    <main class="page"><header class="tete"><a class="rond" href="" aria-label="Retour à la liste"><Icone Nom="retour" /></a></header><p class="vide">Cette transcription n'est plus là.</p></main>
+}
+@code {
+    static readonly System.Globalization.CultureInfo Francais = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+    [Parameter] public string Dossier { get; set; } = "";
+    Reunion? _r;
+    Replique? _joue;
+    Corriger _corriger = null!;
+    Nommer _nommer = null!;
+    Feuille _notes = null!, _partager = null!, _plus = null!, _combien = null!;
+    bool _son, _cherche;
+    int _etat;
+    double _position, _reste;
+    double? _avance;
+    Timer? _rythme;
+    CancellationTokenSource? _arret;
+
+    bool Reecriture => Atelier.Direct is { } d && _r is not null && d.Reunion.Dossier == _r.Dossier;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Atelier.OuvrirAsync();
+        Prendre();
+        _cherche = true;
+    }
+
+    void Prendre()
+    {
+        var r = Atelier.Trouver(Dossier);
+        if (r == _r) return;
+        (_r, _joue, _position, _son, _reste) = (r, null, 0, false, 0);
+        _etat++;
+        Appareil.Lecteur.Fermer();
+        _rythme?.Dispose();
+        if (r?.CheminAudio is not { } son) return;
+        try { Appareil.Lecteur.Ouvrir(son); _son = true; _reste = Appareil.Lecteur.Duree - r.Duree; } catch (Exception e) when (e is IOException or InvalidOperationException) { return; }
+        _rythme = new(_ => InvokeAsync(Suivre), null, 300, 300);
+    }
+
+    // Réécrite pendant qu'on la regarde : c'est une autre transcription, au même endroit.
+    protected override void Changer() => Prendre();
+
+    void Suivre()
+    {
+        var (joue, p) = (Appareil.Lecteur.Joue, Appareil.Lecteur.Position);
+        if (Math.Abs(p - _position) < 0.05 && !joue && _joue is null) return;
+        _position = p;
+        lock (_r!) _joue = joue ? _r.Repliques.FindLast(x => x.Debut <= p + 0.1) : null;
+        StateHasChanged();
+    }
+
+    void Jouer(double depuis) { Appareil.Lecteur.Jouer(depuis); _position = depuis; }
+    void Basculer() { if (Appareil.Lecteur.Joue) Appareil.Lecteur.Pause(); else Jouer(_position >= Appareil.Lecteur.Duree - 0.5 ? 0 : _position); }
+    void Aller(ChangeEventArgs e) { if (double.TryParse(e.Value as string, System.Globalization.CultureInfo.InvariantCulture, out var s)) Jouer(s); }
+    void Vitesse() => Appareil.Lecteur.Vitesse = Appareil.Lecteur.Vitesse switch { 1 => 1.25, 1.25 => 1.5, 1.5 => 2, _ => 1 };
+
+    void Corriger(Replique r) { if (!Reecriture) _corriger.Ouvrir(_r!, r); }
+    void Nommer(int id) { if (!Reecriture) _nommer.Ouvrir(_r!, id); }
+    void Modifie() { _etat++; Atelier.Enregistrer(_r!); }
+    void Renommer(ChangeEventArgs e) { if ((e.Value as string)?.ReplaceLineEndings(" ").Trim() is { Length: > 0 } t && !Reecriture) { _r!.Titre = t; Atelier.Enregistrer(_r); } }
+    void Noter(ChangeEventArgs e) { if (!Reecriture) _r!.Notes = e.Value as string ?? ""; }
+
+    async Task Partager(string genre)
+    {
+        await _partager.Fermer();
+        var r = _r!;
+        var nom = string.Concat(r.Titre.Split(Path.GetInvalidFileNameChars().Concat(['/', '\\', ':', '*', '?', '"', '<', '>', '|']).ToArray())).Trim(' ', '.');
+        var dossier = Path.Combine(Appareil.Cache, "partage");
+        var chemin = Path.Combine(dossier, (nom.Length == 0 ? "transcription" : nom.Length > 80 ? nom[..80] : nom) + genre);
+        try
+        {
+            await Task.Run(() =>
+            {
+                // Rien de ce qui a déjà été partagé ne reste derrière.
+                if (Directory.Exists(dossier)) Directory.Delete(dossier, true);
+                Directory.CreateDirectory(dossier);
+                lock (r) Exports.Ecrire(r, chemin);
+            });
+            await Appareil.Partager(chemin, r.Titre);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Messages.Dire($"Impossible de préparer le fichier : {e.Message}"); }
+    }
+
+    async Task Copier(string texte, string dit) { await _partager.Fermer(); await Appareil.Copier(texte); Messages.Dire(dit); }
+
+    async Task Combien() { await _plus.Fermer(); _avance = null; _combien.Ouvrir(); }
+
+    async Task Ranger(int nombre)
+    {
+        var r = _r!;
+        _avance = 0;
+        var arret = _arret = new();
+        try
+        {
+            var places = await Task.Run(() => Tiron.Parole.Rangement.Chercher(Atelier.Modeles, [.. r.Repliques], r.CheminAudio!, false, nombre, new Progres(a => InvokeAsync(() => { _avance = a; StateHasChanged(); })), arret.Token));
+            Retouche? t; lock (r) t = Retouche.Faire(r, "voix rangées", () => Tiron.Parole.Rangement.Appliquer(r, places));
+            await _combien.Fermer();
+            if (t is null) { Messages.Dire("Les voix étaient déjà rangées ainsi."); return; }
+            Modifie();
+            Messages.Dire("Voix rangées à nouveau.", "Annuler", () => { lock (r) t.Defaire(); Modifie(); return Task.CompletedTask; });
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) when (e is IOException or InvalidOperationException) { await _combien.Fermer(); Messages.Dire($"L'enregistrement ne se lit pas : {e.Message}"); }
+        finally { _avance = null; }
+    }
+
+    sealed class Progres(Action<double> faire) : IProgress<double> { public void Report(double a) => faire(a); }
+
+    async Task Reecrire() { await _plus.Fermer(); Appareil.Lecteur.Pause(); await Atelier.ReecrireAsync(_r!); if (Reecriture) Navigation.NavigateTo("direct"); }
+
+    async Task Jeter()
+    {
+        if (Reecriture) return;
+        await _plus.Fermer();
+        Appareil.Lecteur.Fermer();
+        var revenir = Atelier.Jeter(_r!);
+        Navigation.NavigateTo("");
+        Messages.Dire("Transcription supprimée.", "Annuler", () => { revenir(); return Task.CompletedTask; });
+    }
+
+    public override void Dispose() { base.Dispose(); _rythme?.Dispose(); _arret?.Cancel(); Appareil.Lecteur.Fermer(); }
+}

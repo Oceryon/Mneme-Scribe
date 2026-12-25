@@ -10,13 +10,16 @@ static class Programme
     static void Main(string[] args)
     {
         // À faire avant tout le reste : l'installateur et les mises à jour relancent l'exécutable avec leurs propres arguments.
-        VelopackApp.Build().OnBeforeUninstallFastCallback(_ => { Emplacements.EffacerLesModeles(); Veille.AvecWindows = false; }).Run();
+        VelopackApp.Build()
+            .OnAfterInstallFastCallback(_ => Association.Poser()).OnAfterUpdateFastCallback(_ => Association.Poser())
+            .OnBeforeUninstallFastCallback(_ => { Association.Retirer(); Emplacements.EffacerLesModeles(); Veille.AvecWindows = false; }).Run();
         using var unique = new Mutex(true, @"Local\Tiron" + Emplacements.Suffixe, out var premier);
         using var appel = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Tiron.Montrer" + Emplacements.Suffixe);
         // Déjà ouverte : on la ramène devant, deux enregistrements en même temps n'ont pas de sens.
-        if (!premier) { appel.Set(); return; }
+        var fichier = args.FirstOrDefault(System.IO.File.Exists);
+        if (!premier) { if (fichier is not null) Association.Confier(System.IO.Path.GetFullPath(fichier)); appel.Set(); return; }
         Emplacements.ReprendreMneme();
-        var app = new App(args.FirstOrDefault(System.IO.File.Exists), args.Contains(Veille.EnRetrait));
+        var app = new App(fichier, args.Contains(Veille.EnRetrait));
         app.InitializeComponent();
         var veille = ThreadPool.RegisterWaitForSingleObject(appel, (_, _) => app.Dispatcher.BeginInvoke(app.Montrer), null, Timeout.Infinite, false);
         app.Run();
@@ -71,6 +74,7 @@ public partial class App : Application
         if (!f.IsVisible) { f.Show(); ((FenetrePrincipale)f).Revenir(); }
         if (f.WindowState == WindowState.Minimized) f.WindowState = WindowState.Normal;
         f.Activate();
+        if (Association.Reprendre() is { } confie) _ = ((FenetrePrincipale)f).PrendreAsync(confie);
     }
 
     static void Imprevu(object s, DispatcherUnhandledExceptionEventArgs e)

@@ -171,16 +171,13 @@ sealed partial class Enregistreur : IDisposable
 
     public void Ecarter(Voie v, string id) { lock (_coupOeil) _regards[v].Avis.Ecarter(id); }
 
-    /// <summary>De 0 à 1, sur une échelle proche de l'oreille.</summary>
-    internal static double Echelle(float n) => n <= 0.001 ? 0 : Math.Clamp(1 + Math.Log10(n) / 3, 0, 1);
-
     /// <summary>Niveau sonore de 0 à 1, sur une échelle proche de l'oreille ; null si cette voie n'est pas écoutée.</summary>
     public double? Niveau(Voie v)
     {
         lock (_verrou)
         {
             if (!_prises.ContainsKey(v)) return null;
-            return Echelle(_niveaux.GetValueOrDefault(v));
+            return Son.Echelle(_niveaux.GetValueOrDefault(v));
         }
     }
 
@@ -222,22 +219,10 @@ sealed partial class Enregistreur : IDisposable
         {
             Session? s; lock (_verrou) s = _session;
             if (s is not null) { s.Terminer(); s.Dispose(); }
-            Clore(Reunion);
+            Ecoute.Clore(Reunion);
         });
         SetThreadExecutionState(Rien);
         Change?.Invoke();
-    }
-
-    /// <summary>Dernière étape, aussi rejouée au lancement pour une réunion interrompue par une panne.</summary>
-    public static void Clore(Reunion r)
-    {
-        if (r.Audio is "enregistrement.wav")
-        {
-            var wav = Path.Combine(r.Dossier, r.Audio);
-            r.Audio = File.Exists(wav) ? Path.GetFileName(Fichier.Compresser(wav)) : File.Exists(Path.ChangeExtension(wav, ".m4a")) ? "enregistrement.m4a" : null;
-        }
-        r.EnCours = false;
-        lock (r) r.Enregistrer();
     }
 
     public void Dispose()

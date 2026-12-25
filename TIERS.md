@@ -10,7 +10,7 @@
 
 Ils sont redistribués sans modification, sous d'autres noms de fichiers.
 
-## Logiciels, compris dans l'installateur
+## Logiciels, compris dans l'installateur ou l'appli Android
 
 | Logiciel | Auteurs | Licence |
 |---|---|---|
@@ -20,6 +20,8 @@ Ils sont redistribués sans modification, sous d'autres noms de fichiers.
 | [Ical.Net](https://github.com/ical-org/ical.net) | Rian Stockbower et contributeurs | MIT |
 | [Noda Time](https://nodatime.org) | The Noda Time Authors | Apache 2.0 |
 | [Velopack](https://github.com/velopack/velopack) | Velopack Ltd. et contributeurs | MIT |
+| [.NET MAUI](https://github.com/dotnet/maui) et [ASP.NET Core](https://github.com/dotnet/aspnetcore), sur Android | .NET Foundation et contributeurs | MIT |
+| [AndroidX](https://developer.android.com/jetpack/androidx), sur Android | The Android Open Source Project | Apache 2.0 |
 | [.NET](https://github.com/dotnet/runtime) et [WPF](https://github.com/dotnet/wpf) | .NET Foundation et contributeurs | MIT |
 
 ## Essais et mesures

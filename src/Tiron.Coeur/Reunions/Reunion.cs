@@ -207,6 +207,20 @@ public sealed class Reunion
         File.Move(provisoire, chemin, true);
     }
 
+    internal void Ecrire(Stream s) => JsonSerializer.Serialize(s, this, Options);
+
+    /// <summary>La réunion lue, ou null si le contenu n'en est pas une, listes manquantes comprises.</summary>
+    internal static Reunion? Lire(Stream s)
+    {
+        try
+        {
+            var r = JsonSerializer.Deserialize<Reunion>(s, Options);
+            return r is { Titre: not null, Invites: not null, Lieu: not null, OrdreDuJour: not null, Notes: not null, Moments: not null, Locuteurs: not null, Repliques: not null }
+                && r.Repliques.TrueForAll(x => x is { Texte: not null } && double.IsFinite(x.Debut + x.Fin)) && r.Locuteurs.TrueForAll(l => l is { Nom: not null }) && r.Invites.TrueForAll(i => i is not null) ? r : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
     /// <summary>La réunion de ce dossier, ou null s'il n'en contient pas de lisible.</summary>
     public static Reunion? Ouvrir(string dossier)
     {

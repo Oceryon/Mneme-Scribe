@@ -116,13 +116,12 @@ sealed class Reglages
     [System.Text.Json.Serialization.JsonIgnore] public string Dossier => DossierDesReunions ?? Emplacements.Reunions;
 
     public IReadOnlyList<(string, string)> ListeDesCorrections() =>
-        [.. Corrections.Split('\n').Select(l => l.Split('=', 2)).Where(p => p.Length == 2 && p[0].Trim().Length > 0).Select(p => (p[0].Trim(), p[1].Trim()))];
+        Tiron.Parole.Corrections.Lire(Corrections);
 
     /// <summary>Retient une correction ; une autre pour le même terme est remplacée.</summary>
     public void Apprendre(string entendu, string ecrit)
     {
-        var autres = Corrections.Split('\n').Where(l => l.Trim().Length > 0 && !l.Split('=', 2)[0].Trim().Equals(entendu, StringComparison.CurrentCultureIgnoreCase));
-        Corrections = string.Join('\n', autres.Append($"{entendu} = {ecrit}"));
+        Corrections = Tiron.Parole.Corrections.Ajouter(Corrections, entendu, ecrit);
         Enregistrer();
     }
 

@@ -1,5 +1,5 @@
 <Solution>
-  <Folder Name="/outils/"><Project Path="outils/Banc/Banc.csproj" /></Folder>
-  <Folder Name="/src/"><Project Path="src/Tiron.Coeur/Tiron.Coeur.csproj" /><Project Path="src/Tiron/Tiron.csproj" /></Folder>
+  <Folder Name="/outils/"><Project Path="outils/Banc/Banc.csproj" /><Project Path="outils/Telephone/Telephone.csproj" /></Folder>
+  <Folder Name="/src/"><Project Path="src/Tiron.Coeur/Tiron.Coeur.csproj" /><Project Path="src/Tiron.Ecrans/Tiron.Ecrans.csproj" /><Project Path="src/Tiron/Tiron.csproj" /></Folder>
   <Folder Name="/tests/"><Project Path="tests/Tiron.Tests/Tiron.Tests.csproj" /></Folder>
 </Solution>

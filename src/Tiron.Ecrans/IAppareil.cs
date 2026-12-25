@@ -1,0 +1,46 @@
+namespace Tiron.Ecrans;
+
+/// <summary>Un fichier confié à Tiron, copié là où il peut le lire.</summary>
+public sealed record Recu(string Chemin, string Nom, DateTime Date);
+
+/// <summary>Ce que dit la notification qui garde Tiron éveillé.</summary>
+public sealed record Travail(string Titre, string Texte, bool Micro, bool EnPause);
+
+public interface ILecteur
+{
+    void Ouvrir(string chemin);
+    void Jouer(double depuis);
+    void Pause();
+    void Fermer();
+    bool Joue { get; }
+    double Position { get; }
+    double Duree { get; }
+    double Vitesse { get; set; }
+}
+
+/// <summary>Ce que seul l'appareil sait faire.</summary>
+public interface IAppareil
+{
+    /// <summary>Le dossier de l'application, que les autres applications ne voient pas.</summary>
+    string Donnees { get; }
+    /// <summary>Un dossier que le système peut vider.</summary>
+    string Cache { get; }
+    string Version { get; }
+    /// <summary>En gigaoctets.</summary>
+    double Memoire { get; }
+    /// <summary>La connexion se paie au volume.</summary>
+    bool DonneesMobiles { get; }
+    ILecteur Lecteur { get; }
+    Task<bool> DemanderLeMicro();
+    /// <param name="son">Reçoit le son, à 16 kHz en mono, hors du fil de l'interface.</param>
+    /// <param name="muet">Vrai quand le système donne le micro à une autre application, faux quand il le rend.</param>
+    void Ecouter(Action<float[]> son, Action<bool> muet);
+    void Taire();
+    /// <summary>Garde l'application en marche, écran éteint ou non ; null quand il n'y a plus rien à faire.</summary>
+    void Veiller(Travail? travail);
+    Task<IReadOnlyList<Recu>> Choisir();
+    Task Partager(string chemin, string titre);
+    Task Copier(string texte);
+    void Ouvrir(string adresse);
+    void SuivreLeTheme(string theme);
+}

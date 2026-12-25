@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- Hors de Tiron.slnx : demande « dotnet workload install maui-android », Java et le SDK d'Android. C'est GitHub qui la compile et l'essaie. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <RuntimeIdentifier />
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <SelfContained />
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Tiron.Mobile</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ApplicationTitle>Tiron</ApplicationTitle>
+    <!-- Ne jamais changer cet identifiant : Android y verrait une autre appli, sans les transcriptions de la première. -->
+    <ApplicationId>io.github.oceryon.tiron</ApplicationId>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <!-- 1.2.3 devient 10203 : il doit monter à chaque version. -->
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($(Version.Split('.')[0]), 10000)), $([MSBuild]::Multiply($(Version.Split('.')[1]), 100)))), $(Version.Split('.')[2])))</ApplicationVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- Le seul qui sache retirer une déclaration venue d'une bibliothèque. -->
+    <AndroidManifestMerger>manifestmerger.jar</AndroidManifestMerger>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- Les paquets de MAUI viennent avec l'outil installé chez GitHub, dans sa version du jour : rien à figer ici. -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <RestoreLockedMode>false</RestoreLockedMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\icone.svg" ForegroundFile="Resources\AppIcon\onde.svg" ForegroundScale="0.6" Color="#2f2b80" />
+    <MauiSplashScreen Include="Resources\Splash\onde.svg" Color="#241f5c" BaseSize="128,128" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+    <ProjectReference Include="..\Tiron.Ecrans\Tiron.Ecrans.csproj" />
+  </ItemGroup>
+</Project>

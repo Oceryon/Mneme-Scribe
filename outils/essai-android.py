@@ -1,0 +1,321 @@
+"""Se sert de Tiron sur un Android branché ou simulé, comme le ferait quelqu'un.
+
+    python outils/essai-android.py Tiron.apk dossier-des-captures dossier-des-sons [version-precedente.apk]
+
+ATTENTION : il efface les transcriptions de Tiron sur l'appareil. À lancer sur un simulateur.
+Le dossier des sons contient « vocal.ogg » et « recue.tiron ». Le modèle de parole est pris pour de vrai : 700 Mo.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APPLI = "io.github.oceryon.tiron"
+apk, captures, sons = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+precedente = sys.argv[4] if len(sys.argv) > 4 else None
+captures.mkdir(parents=True, exist_ok=True)
+
+
+def adb(*arguments, binaire=False, refus=False):
+    r = subprocess.run(["adb", *arguments], capture_output=True, timeout=180)
+    if r.returncode and not refus:
+        raise RuntimeError(f"adb {' '.join(arguments)} : {r.stderr.decode(errors='replace')}")
+    return r.stdout if binaire else (r.stdout + (r.stderr if refus else b"")).decode("utf-8", errors="replace")
+
+
+def ecran():
+    """Tout ce qu'Android voit à l'écran : le texte de chaque élément, et où il est."""
+    for _ in range(3):
+        try:
+            adb("shell", "uiautomator", "dump", "/sdcard/ecran.xml")
+            elements = []
+            for n in ET.fromstring(adb("exec-out", "cat", "/sdcard/ecran.xml", binaire=True)).iter("node"):
+                x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+                texte = (n.get("text") or n.get("content-desc") or "").replace("\xa0", " ").strip()
+                if texte and x2 > x1 and y2 > y1:
+                    elements.append((texte, (x1 + x2) // 2, (y1 + y2) // 2))
+            return elements
+        except (RuntimeError, ET.ParseError):
+            time.sleep(1)
+    return []
+
+
+def attendre(*textes, delai=30):
+    """Le premier de ces textes qui se montre."""
+    fin = time.time() + delai
+    while True:
+        elements = ecran()
+        for texte in textes:
+            for exact in (True, False):
+                for t, x, y in elements:
+                    if t == texte or not exact and texte in t:
+                        return x, y
+        if time.time() > fin:
+            raise AssertionError(f"« {' / '.join(textes)} » introuvable. À l'écran : {[e[0] for e in elements]}")
+        time.sleep(1)
+
+
+def toucher(*textes, delai=30):
+    x, y = attendre(*textes, delai=delai)
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1)
+
+
+def absent(texte):
+    assert not any(texte in t for t, _, _ in ecran()), f"« {texte} » devrait avoir disparu"
+
+
+def capturer(nom):
+    (captures / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p", binaire=True))
+
+
+def retour():
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1)
+
+
+def activite():
+    return adb("shell", "cmd", "package", "resolve-activity", "--brief", APPLI).split()[-1]
+
+
+def lancer():
+    adb("shell", "am", "start", "-W", "-n", activite())
+
+
+def secondes():
+    """Le compteur de l'écoute."""
+    temps = [t for t, _, _ in ecran() if re.fullmatch(r"\d\d:\d\d", t)]
+    assert temps, "le temps ne s'affiche pas"
+    m, s = temps[-1].split(":")
+    return int(m) * 60 + int(s)
+
+
+def service():
+    return adb("shell", "dumpsys", "activity", "services", f"{APPLI}/.Veille")
+
+
+def ailleurs():
+    """Attend qu'une fenêtre d'Android soit devant."""
+    for _ in range(15):
+        time.sleep(1)
+        if APPLI not in adb("shell", "dumpsys", "window").split("mCurrentFocus")[1].splitlines()[0]:
+            return
+    raise AssertionError("le menu de partage ne s'est pas ouvert")
+
+
+def dire(texte):
+    print(texte, flush=True)
+
+
+def media(nom):
+    """L'adresse d'un fichier posé dans Téléchargements, telle qu'une autre appli la prêterait."""
+    lignes = adb("shell", "content", "query", "--uri", "content://media/external/file", "--projection", "_id:_display_name")
+    numero = next(re.search(r"_id=(\d+)", l).group(1) for l in lignes.splitlines() if nom in l)
+    return f"content://media/external/file/{numero}"
+
+
+def premiere_fois():
+    adb("install", "-r", apk)
+    adb("logcat", "-c")
+    lancer()
+    attendre("Une seule chose avant de commencer", delai=90)
+    capturer("1-premier-lancement")
+    dire("L'appli s'ouvre et propose son modèle")
+    toucher("Télécharger")
+    time.sleep(4)
+    assert "Veille" in service() and "isForeground=true" in service(), "rien ne garde le téléchargement en vie"
+    adb("shell", "input", "keyevent", "HOME")
+    time.sleep(8)
+    lancer()
+    attendre("Mo sur", "Pose le téléphone")
+    capturer("2-telechargement")
+    attendre("Pose le téléphone", delai=900)
+    time.sleep(2)
+    assert "isForeground=true" not in service(), "la notification reste après le téléchargement"
+    dire("Le modèle se télécharge, même quand on regarde ailleurs, et ses empreintes sont bonnes")
+
+
+def ecouter():
+    toucher("Écouter")
+    toucher("While using the app")
+    if any(t == "Allow" for t, _, _ in ecran()):
+        toucher("Allow")
+    attendre("Terminer")
+    attendre("J'écoute", "00:1", delai=60)
+    assert "isForeground=true" in service() and "types=0x00000080" in service(), f"le micro n'est pas annoncé à Android : {service()[:1500]}"
+    capturer("3-ecoute")
+    avant = secondes()
+    adb("shell", "input", "keyevent", "SLEEP")
+    time.sleep(20)
+    adb("shell", "input", "keyevent", "WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(2)
+    ecart = secondes() - avant
+    assert ecart >= 19, f"écran éteint, l'écoute s'est arrêtée : {ecart} s"
+    dire(f"Écran éteint vingt secondes : l'écoute a avancé de {ecart} s")
+    toucher("Pause")
+    avant = secondes()
+    time.sleep(4)
+    assert secondes() == avant, "la pause n'arrête pas le temps"
+    toucher("Reprendre")
+    toucher("Marquer ce moment")
+    attendre("Moment marqué")
+    toucher("Notes")
+    toucher("Ce que tu veux retenir", "Notes")
+    adb("shell", "input", "text", "gateau")
+    time.sleep(2)
+    capturer("4-notes-clavier")
+    retour()
+    retour()
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    attendre("Tiron écoute")
+    capturer("5-notification")
+    adb("shell", "cmd", "statusbar", "collapse")
+    time.sleep(1)
+    toucher("Terminer")
+    attendre("Réécouter", delai=60)
+    attendre("gateau")
+    capturer("6-relecture")
+    time.sleep(1)
+    assert "isForeground=true" not in service(), "la notification reste après l'écoute"
+    dire("Pause, moment, notes, notification, fin : tout répond")
+    retour()
+
+
+def message_vocal(comment):
+    comment()
+    attendre("frique du Sud", "frique du sud", delai=120)
+    attendre("Réécouter", delai=60)
+    toucher("Réécouter")
+    time.sleep(3)
+    attendre("Arrêter la lecture", "00:0")
+    capturer(f"7-vocal-{comment.__name__}")
+    toucher("Retour à la liste")
+    attendre("Écouter")
+
+
+def par_le_selecteur():
+    toucher("Écrire un fichier audio ou vidéo")
+    time.sleep(3)
+    for _ in range(5):
+        textes = [t for t, _, _ in ecran()]
+        if any("vocal.ogg" in t for t in textes):
+            return toucher("vocal.ogg")
+        if "Show roots" in textes:
+            toucher("Show roots")
+            toucher("Downloads")
+        time.sleep(2)
+    toucher("vocal.ogg", delai=5)
+
+
+def par_un_partage():
+    """Comme depuis WhatsApp : dans l'appli Fichiers d'Android, « Partager », puis Tiron."""
+    fichiers = next(p for p in ("com.google.android.documentsui", "com.android.documentsui") if p in adb("shell", "pm", "list", "packages"))
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-t", "vnd.android.document/root",
+        "-d", "content://com.android.providers.downloads.documents/root/downloads", "-p", fichiers)
+    x, y = attendre("vocal.ogg")
+    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
+    time.sleep(1)
+    toucher("Share")
+    for _ in range(3):
+        if any(t == "Tiron" for t, _, _ in ecran()):
+            break
+        adb("shell", "input", "swipe", "500", "1900", "500", "700", "300")
+        time.sleep(1)
+    capturer("8-menu-de-partage")
+    toucher("Tiron")
+
+
+def venue_du_pc():
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", media("recue.tiron"), "-t", "application/octet-stream",
+        "--grant-read-uri-permission", "-n", activite())
+    attendre("Fête du quartier")
+    capturer("9-venue-du-pc")
+    dire("Une transcription venue du PC s'ouvre")
+    toucher("Partager")
+    attendre("Un document Word")
+    retour()
+    absent("Un document Word")
+    attendre("Fête du quartier")
+    dire("Le bouton retour ferme la feuille, pas l'écran")
+    toucher("Partager")
+    toucher("Vers Tiron sur le PC")
+    ailleurs()
+    capturer("10-partager")
+    retour()
+    lancer()
+    dire("Le partage vers le PC propose le fichier à Android")
+
+
+def arret_brutal():
+    adb("shell", "am", "force-stop", APPLI)
+    lancer()
+    toucher("Écouter", delai=60)
+    attendre("J'écoute", delai=60)
+    time.sleep(8)
+    adb("shell", "am", "force-stop", APPLI)
+    lancer()
+    attendre("Discussion du", delai=60)
+    toucher("Discussion du")
+    attendre("Réécouter", delai=30)
+    dire("Arrêtée net pendant une écoute, l'appli garde l'enregistrement")
+    retour()
+
+
+def raccourci():
+    assert "Écouter" in adb("shell", "dumpsys", "shortcut"), "le raccourci de l'icône manque"
+    adb("shell", "am", "force-stop", APPLI)
+    refus = adb("shell", "am", "start", "-n", f"{APPLI}/.Raccourci", refus=True)
+    assert "Permission Denial" in refus or "not exported" in refus, f"une autre appli pourrait ouvrir le micro : {refus}"
+    adb("root")
+    adb("wait-for-device")
+    time.sleep(3)
+    adb("shell", "am", "start", "-n", f"{APPLI}/.Raccourci")
+    attendre("J'écoute", delai=90)
+    # Les boutons de la notification.
+    adb("shell", "am", "startservice", "-n", f"{APPLI}/.Veille", "-a", "pause")
+    attendre("Reprendre")
+    adb("shell", "am", "startservice", "-n", f"{APPLI}/.Veille", "-a", "terminer")
+    attendre("Rien ne s'écrit en ce moment", "Écouter", delai=60)
+    son = adb("shell", f"find /data/data/{APPLI}/files/transcriptions -name 'enregistrement.*'").split()
+    assert son and all(f.endswith(".m4a") for f in son), f"le son n'est pas compressé : {son}"
+    dire("Le raccourci écoute, seulement depuis l'écran d'accueil ; la notification commande ; le son est compressé")
+
+
+def sombre():
+    adb("shell", "cmd", "uimode", "night", "yes")
+    adb("shell", "am", "force-stop", APPLI)
+    lancer()
+    attendre("Écouter", delai=60)
+    capturer("11-accueil-sombre")
+    toucher("Réglages")
+    attendre("Mots à corriger")
+    capturer("12-reglages-sombre")
+    adb("shell", "cmd", "uimode", "night", "no")
+
+
+try:
+    for f in ("vocal.ogg", "recue.tiron"):
+        adb("push", str(sons / f), f"/sdcard/Download/{f}")
+    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
+    premiere_fois()
+    ecouter()
+    message_vocal(par_le_selecteur)
+    dire("Un message vocal choisi dans les fichiers s'écrit")
+    message_vocal(par_un_partage)
+    dire("Un message vocal partagé depuis une autre appli s'écrit")
+    venue_du_pc()
+    arret_brutal()
+    raccourci()
+    sombre()
+    pannes = adb("logcat", "-d", "-s", "AndroidRuntime:E")
+    assert APPLI not in pannes, pannes
+    dire("Tout va bien")
+except BaseException:
+    try:
+        capturer("erreur")
+    finally:
+        print(adb("logcat", "-d", "-t", "400", "AndroidRuntime:E", "Tiron:V", "DOTNET:V", "mono-rt:V", "ActivityManager:W", "*:S"), flush=True)
+    raise

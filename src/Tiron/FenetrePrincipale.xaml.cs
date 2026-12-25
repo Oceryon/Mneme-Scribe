@@ -77,7 +77,7 @@ public partial class FenetrePrincipale : Window
         Loaded += async (_, _) =>
         {
             await (_chargement ?? Charger());
-            if (fichier is not null) await _accueil.TranscrireAsync(fichier);
+            if (fichier is not null) await PrendreAsync(fichier);
             await ChercherUneVersionAsync();
         };
     }
@@ -111,7 +111,7 @@ public partial class FenetrePrincipale : Window
             {
                 if (Reunion.Ouvrir(d) is not { } r) continue;
                 // Restée « en cours » : la dernière fois, le PC ou l'application s'est arrêté net.
-                if (r.EnCours && d != _direct?.Reunion.Dossier) try { Enregistreur.Clore(r); } catch (Exception e) { Emplacements.Noter(e); }
+                if (r.EnCours && d != _direct?.Reunion.Dossier) try { Ecoute.Clore(r); } catch (Exception e) { Emplacements.Noter(e); }
                 if (Menage.Concerne(r, jours, DateTime.Now)) Menage.Faire(r);
                 liste.Add(Fiche.De(r));
             }
@@ -215,8 +215,32 @@ public partial class FenetrePrincipale : Window
     internal bool Occupe => _direct is not null;
 
     /// <summary>Transcrit ces fichiers l'un après l'autre.</summary>
+    /// <summary>Un fichier donné au lancement, ou d'un double-clic.</summary>
+    internal async Task PrendreAsync(string fichier) { if (Paquet.EnEstUn(fichier) || Emplacements.Modeles.Prets) await TranscrireAsync([fichier]); }
+
+    /// <summary>Range les transcriptions venues d'ailleurs, et montre la dernière.</summary>
+    async Task RecevoirAsync(List<string> paquets)
+    {
+        Reunion? derniere = null;
+        foreach (var p in paquets)
+            try { derniere = await Task.Run(() => Paquet.Ouvrir(p, Reglages.Actuels.Dossier)); Rafraichir(derniere); }
+            catch (Exception x) when (x is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                Emplacements.Noter(x);
+                MessageBox.Show(this, $"« {Path.GetFileName(p)} » ne s'ouvre pas :\n\n{x.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        if (derniere is null) return;
+        Recherche.Text = "";
+        Filtrer();
+        Liste.SelectedItem = Liste.Items.Cast<Fiche>().FirstOrDefault(f => f.Dossier == derniere.Dossier);
+    }
+
     internal async Task TranscrireAsync(IEnumerable<string> fichiers)
     {
+        var recus = fichiers.ToLookup(Paquet.EnEstUn);
+        if (recus[true].Any()) await RecevoirAsync([.. recus[true]]);
+        fichiers = recus[false];
+        if (!recus[false].Any()) return;
         // Vérifiés d'abord : un fichier illisible ne doit pas arrêter toute la série quand plus personne n'est devant l'écran.
         var tous = fichiers.Distinct().ToList();
         var illisibles = await Task.Run(() => tous.Where(f => { try { Fichier.Duree(f); return false; } catch (Exception x) { Emplacements.Noter(x); return true; } }).ToList());
@@ -352,14 +376,15 @@ public partial class FenetrePrincipale : Window
     // ---- Les fichiers déposés ----
 
     static List<string> FichiersDe(DragEventArgs e) =>
-        e.Data.GetData(DataFormats.FileDrop) is string[] tous ? [.. tous.Where(f => Fichier.Extensions.Contains(Path.GetExtension(f).ToLowerInvariant()))] : [];
+        e.Data.GetData(DataFormats.FileDrop) is string[] tous ? [.. tous.Where(f => Paquet.EnEstUn(f) || Fichier.Extensions.Contains(Path.GetExtension(f).ToLowerInvariant()))] : [];
 
     void SurvolDeFichier(object s, DragEventArgs e)
     {
-        var combien = FichiersDe(e).Count;
+        var fichiers = FichiersDe(e);
+        var (combien, ranger) = (fichiers.Count, fichiers.TrueForAll(Paquet.EnEstUn));
         // Pendant un direct, non ; pendant un fichier, les autres prennent la suite.
-        var bon = combien > 0 && _direct is null or { DeFichier: true } && Emplacements.Modeles.Prets;
-        DepotTexte.Text = combien > 1 ? $"Lâche les {combien} fichiers pour les transcrire" : "Lâche le fichier pour le transcrire";
+        var bon = combien > 0 && (ranger || PeutTranscrire);
+        DepotTexte.Text = ranger ? "Lâche ici pour ranger dans ta liste" : combien > 1 ? $"Lâche les {combien} fichiers pour les transcrire" : "Lâche le fichier pour le transcrire";
         e.Effects = bon ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
         Depot.Visibility = bon ? Visibility.Visible : Visibility.Collapsed;
@@ -370,8 +395,11 @@ public partial class FenetrePrincipale : Window
     async void DepotDeFichier(object s, DragEventArgs e)
     {
         Depot.Visibility = Visibility.Collapsed;
-        if (_direct is null or { DeFichier: true } && Emplacements.Modeles.Prets) await TranscrireAsync(FichiersDe(e));
+        var fichiers = FichiersDe(e);
+        await TranscrireAsync(PeutTranscrire ? fichiers : fichiers.Where(Paquet.EnEstUn));
     }
+
+    bool PeutTranscrire => _direct is null or { DeFichier: true } && Emplacements.Modeles.Prets;
 
     // ---- Le reste ----
 

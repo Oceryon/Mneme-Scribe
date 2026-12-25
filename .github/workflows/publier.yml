@@ -1,4 +1,4 @@
-# Une étiquette « v1.2.3 » poussée : essais, construction de l'installateur, essai de cet installateur, puis publication.
+# Une étiquette « v1.2.3 » poussée : essais, installateur pour Windows et appli Android, essai de l'un et de l'autre, puis publication des deux ensemble.
 name: Publier
 
 on:
@@ -12,9 +12,13 @@ jobs:
   essais:
     uses: ./.github/workflows/essais.yml
 
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
   publier:
     name: Installateur
-    needs: essais
+    needs: [essais, android]
     runs-on: windows-2025
     timeout-minutes: 30
     permissions:
@@ -47,8 +51,17 @@ jobs:
       - name: Installer, ouvrir, désinstaller
         shell: pwsh
         run: outils/essai-installateur.ps1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk
+      # D'abord en brouillon : la version ne se montre qu'une fois complète, l'appli Android comprise.
       - name: Publier
         shell: pwsh
         env:
-          JETON: ${{ github.token }}
-        run: dotnet vpk upload github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:JETON --outputDir publication/paquets --publish --releaseName "Tiron $($env:GITHUB_REF_NAME.TrimStart('v'))" --tag $env:GITHUB_REF_NAME --targetCommitish $env:GITHUB_SHA
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet vpk upload github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:GH_TOKEN --outputDir publication/paquets --releaseName "Tiron $($env:GITHUB_REF_NAME.TrimStart('v'))" --tag $env:GITHUB_REF_NAME --targetCommitish $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release upload $env:GITHUB_REF_NAME Tiron.apk --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release edit $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --draft=false --latest

@@ -1,0 +1,114 @@
+@page "/"
+@inherits Ecran
+@using System.Globalization
+<main class="page accueil">
+    <header class="tete">
+        <h1>Tiron</h1>
+        <a class="rond" href="reglages" aria-label="Réglages"><Icone Nom="reglages" /></a>
+    </header>
+
+    @if (Atelier.NouvelleVersion is { } v)
+    {
+        <button type="button" class="carte ligne" @onclick="() => Appareil.Ouvrir(Atelier.Telechargement)"><Icone Nom="telecharger" /><span><b>Tiron @v est disponible</b><small>Télécharge-le, puis ouvre-le : tes transcriptions restent.</small></span></button>
+    }
+
+    @if (!Atelier.Modeles.Prets)
+    {
+        <section class="carte modele">
+            <h2>Une seule chose avant de commencer</h2>
+            <p>Tiron écrit sur ce téléphone, sans rien envoyer. Il lui faut pour cela son modèle de parole : @((Atelier.Modeles.Manque / 1e6).ToString("0")) Mo, une seule fois.</p>
+            @if (Appareil.Memoire < 5.2) { <p class="alerte">Ce téléphone a @(Appareil.Memoire.ToString("0", CultureInfo.CurrentCulture)) Go de mémoire. C'est peu : Android risque de fermer Tiron pendant qu'il écrit. Le son enregistré, lui, resterait.</p> }
+            @if (Atelier.Avance is { } a)
+            {
+                <progress value="@a.Recus" max="@a.Total" aria-label="Avancement du téléchargement"></progress>
+                <p class="discret">@((a.Recus / 1e6).ToString("0")) Mo sur @((a.Total / 1e6).ToString("0")). Tu peux faire autre chose en attendant.</p>
+                <button type="button" class="bouton" @onclick="Atelier.ArreterLeTelechargement">Arrêter</button>
+            }
+            else
+            {
+                @if (Atelier.PanneDuTelechargement is { } p) { <p class="alerte">@p Ce qui est déjà reçu est gardé.</p> }
+                else if (Appareil.DonneesMobiles) { <p class="alerte">Tu es sur les données mobiles. Attends d'être en Wi-Fi si ton forfait est limité.</p> }
+                <button type="button" class="bouton plein" @onclick="Atelier.TelechargerAsync">Télécharger</button>
+            }
+        </section>
+    }
+
+    @if (Atelier.Direct is { } d)
+    {
+        <a class="carte ligne encours" href="direct">
+            <span class="point" aria-hidden="true"></span>
+            <span><b>@d.Reunion.Titre</b><small>@(d.Clos ? "Fin de l'écriture…" : d.EnDirect ? (d.EnPause ? "En pause" : "Tiron écoute") : $"Écriture du fichier, {Part(d):0} %")@(Atelier.EnFile > 0 ? $" · {Atelier.EnFile} en attente" : "")</small></span>
+        </a>
+    }
+
+    @if (Atelier.Reunions.Count > 0)
+    {
+        <label class="recherche"><Icone Nom="chercher" /><input type="search" placeholder="Chercher un mot, un nom" aria-label="Chercher" @bind="_cherche" @bind:event="oninput" /></label>
+        @foreach (var groupe in Trouvees().GroupBy(x => Periode(x.R.Date)))
+        {
+            <h2 class="periode">@groupe.Key</h2>
+            <ul class="liste">
+                @foreach (var (r, extrait) in groupe)
+                {
+                    <li @key="r.Dossier"><a href="@Adresse(r)"><b>@r.Titre</b><small>@Gens.Quand(r.Date) · @Gens.Longueur(r.Duree)@(r.Locuteurs.Count > 1 ? $" · {r.Locuteurs.Count} personnes" : "")</small>@if (extrait is not null) {<q>@extrait</q>}</a></li>
+                }
+            </ul>
+        }
+        @if (_cherche.Trim().Length > 0 && !Trouvees().Any()) { <p class="vide">Rien ne contient « @_cherche.Trim() ».</p> }
+    }
+    else if (Atelier.Modeles.Prets && Atelier.Direct is null)
+    {
+        <p class="vide">Pose le téléphone au milieu de la table et appuie sur Écouter. Tu peux aussi partager à Tiron un message vocal reçu dans une autre application : il l'écrit.</p>
+    }
+    <p class="loi">Préviens les autres avant d'écouter : enregistrer une conversation privée sans l'accord de ceux qui parlent est un délit (article 226-1 du Code pénal).</p>
+</main>
+
+<nav class="quai" aria-label="Transcrire">
+    <button type="button" class="ecouter" @onclick="Ecouter" disabled="@(!Atelier.Modeles.Prets)"><Icone Nom="micro" /><span>@(Atelier.Direct?.EnDirect == true ? "Revenir à l'écoute" : "Écouter")</span></button>
+    <button type="button" class="rond grand" aria-label="Écrire un fichier audio ou vidéo" @onclick="Choisir"><Icone Nom="fichier" /></button>
+</nav>
+
+@code {
+    string _cherche = "";
+
+    internal static string Adresse(Reunion r) => $"lire/{Uri.EscapeDataString(Path.GetFileName(r.Dossier))}";
+    static double Part(Ecoute d) => d.DureeDuFichier <= 0 ? 0 : Math.Clamp(100 * (d.Position - d.Attente) / d.DureeDuFichier, 0, 100);
+
+    async Task Ecouter() { if (await Atelier.EcouterAsync()) Navigation.NavigateTo("direct"); }
+
+    async Task Choisir()
+    {
+        var recus = await Appareil.Choisir();
+        if (recus.Count > 0 && await Atelier.PrendreAsync(recus) is { Length: > 0 } adresse) Navigation.NavigateTo(adresse);
+    }
+
+    IEnumerable<(Reunion R, string? Extrait)> Trouvees()
+    {
+        var mots = _cherche.Trim();
+        if (mots.Length == 0) return Atelier.Reunions.Select(r => (r, (string?)null));
+        var trouve = new List<(Reunion, string?)>();
+        foreach (var r in Atelier.Reunions)
+        {
+            var c = CultureInfo.CurrentCulture.CompareInfo;
+            const CompareOptions Sans = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+            if (r.Repliques.Find(x => c.IndexOf(x.Texte, mots, Sans) >= 0) is { } p)
+            {
+                var i = c.IndexOf(p.Texte, mots, Sans);
+                var (de, a) = (Math.Max(0, i - 40), Math.Min(p.Texte.Length, i + mots.Length + 60));
+                trouve.Add((r, (de > 0 ? "…" : "") + p.Texte[de..a] + (a < p.Texte.Length ? "…" : "")));
+            }
+            else if (c.IndexOf(r.Titre + " " + r.Notes + " " + string.Join(' ', r.Locuteurs.Select(l => l.Nom)), mots, Sans) >= 0) trouve.Add((r, null));
+        }
+        return trouve;
+    }
+
+    static string Periode(DateTime d)
+    {
+        var jours = (DateTime.Today - d.Date).Days;
+        if (jours <= 0) return "Aujourd'hui";
+        if (jours == 1) return "Hier";
+        if (jours <= ((int)DateTime.Today.DayOfWeek + 6) % 7) return "Cette semaine";
+        var mois = d.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("fr-FR"));
+        return char.ToUpper(mois[0]) + mois[1..];
+    }
+}

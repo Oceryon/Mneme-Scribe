@@ -11,6 +11,7 @@ public static class Exports
     public static void Ecrire(Reunion r, string chemin)
     {
         if (Path.GetExtension(chemin).Equals(".docx", StringComparison.OrdinalIgnoreCase)) { Docx(r, chemin); return; }
+        if (Paquet.EnEstUn(chemin)) { Paquet.Ecrire(r, chemin); return; }
         var texte = Path.GetExtension(chemin).ToLowerInvariant() switch { ".md" => Markdown(r), ".srt" => Srt(r), ".vtt" => Vtt(r), _ => Texte(r) };
         File.WriteAllText(chemin, texte, new UTF8Encoding(true));
     }

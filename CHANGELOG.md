@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 2.0.0 - 25/12/2026
+
+**Tiron arrive sur Android.** [Télécharger l'application](https://github.com/Oceryon/Tiron/releases/latest/download/Tiron.apk) (Android 8 ou plus, 6 Go de mémoire conseillés).
+
+- **Écouter une discussion** : le téléphone écrit en direct, distingue les voix, et continue écran éteint. Comme sur le PC, rien ne quitte l'appareil.
+- **Écrire un message vocal** : partage-le à Tiron depuis WhatsApp ou une autre application.
+- Correction, noms, notes, moments marqués, réécoute, recherche, corbeille, export en texte et en Word.
+- **Du téléphone au PC, et l'inverse** : un fichier `.tiron` emporte la transcription entière, avec le son. Sur le PC, il s'ouvre d'un double-clic, par glisser-déposer ou avec « Un fichier », et « Exporter » en crée.
+
+
 ## 1.8.0 - 25/12/2026
 
 - **La réunion passe par un autre appareil** : si Tiron n'entend rien là où il écoute, alors qu'un autre casque, haut-parleur ou micro s'entend, il le dit au bout de quelques secondes et propose de l'écouter. Pendant un appel, il change de lui-même tant que rien n'a encore été entendu, et « Revenir » annule.

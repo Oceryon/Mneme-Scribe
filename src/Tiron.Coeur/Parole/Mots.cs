@@ -40,6 +40,14 @@ public sealed class Corrections
         }
     }
 
+    /// <summary>Les corrections écrites une par ligne : « ce qui est entendu = ce qu'il faut écrire ».</summary>
+    public static IReadOnlyList<(string Entendu, string Ecrit)> Lire(string liste) =>
+        [.. liste.Split('\n').Select(l => l.Split('=', 2)).Where(p => p.Length == 2 && p[0].Trim().Length > 0).Select(p => (p[0].Trim(), p[1].Trim()))];
+
+    /// <summary>La liste avec une correction de plus ; une autre pour le même terme est remplacée.</summary>
+    public static string Ajouter(string liste, string entendu, string ecrit) =>
+        string.Join('\n', liste.Split('\n').Where(l => l.Trim().Length > 0 && !l.Split('=', 2)[0].Trim().Equals(entendu, StringComparison.CurrentCultureIgnoreCase)).Append($"{entendu} = {ecrit}"));
+
     /// <summary>
     /// Ce qu'une correction faite à la main apprend : « jit si » devenu « Jitsi ». Null si elle ne vaut que pour cette phrase,
     /// comme un accord ou un mot courant, qu'il serait faux de remplacer partout.

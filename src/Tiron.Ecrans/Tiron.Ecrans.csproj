@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- Les écrans du téléphone. Ils tournent aussi dans un navigateur, sur le PC, pour les essayer : voir outils/Telephone. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier />
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+    <ProjectReference Include="..\Tiron.Coeur\Tiron.Coeur.csproj" />
+    <InternalsVisibleTo Include="Tiron.Tests" />
+  </ItemGroup>
+</Project>

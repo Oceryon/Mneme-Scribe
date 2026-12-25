@@ -1,0 +1,50 @@
+@implements IAsyncDisposable
+@inject Script Script
+@inject Feuilles Feuilles
+@* Une feuille qui monte du bas. Son contenu n'existe que lorsqu'elle est ouverte. *@
+<dialog class="feuille" @ref="_dialogue" aria-labelledby="@_id">
+    @if (_ouverte)
+    {
+        <div class="feuille-corps">
+            <header>
+                <h2 id="@_id">@Titre</h2>
+                <button type="button" class="rond" aria-label="Fermer" @onclick="Fermer"><Icone Nom="fermer" /></button>
+            </header>
+            @ChildContent
+        </div>
+    }
+</dialog>
+@code {
+    [Parameter, EditorRequired] public string Titre { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    readonly string _id = "f" + Guid.NewGuid().ToString("N")[..8];
+    ElementReference _dialogue;
+    DotNetObjectReference<Feuille>? _moi;
+    bool _ouverte, _aMontrer;
+
+    public void Ouvrir() { _ouverte = _aMontrer = true; Feuilles.Poser(Demandee); StateHasChanged(); }
+
+    public async Task Fermer()
+    {
+        if (!_ouverte) return;
+        Feuilles.Retirer(Demandee);
+        await Script.Appeler("fermer", _dialogue);
+        _ouverte = false;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool premier)
+    {
+        if (!_aMontrer) return;
+        _aMontrer = false;
+        _moi ??= DotNetObjectReference.Create(this);
+        await Script.Appeler("ouvrir", _dialogue, _moi);
+    }
+
+    /// <summary>Échap, ou un appui à côté.</summary>
+    [JSInvokable] public Task Demandee() => InvokeAsync(Fermer);
+    /// <summary>Le bouton retour l'a déjà fermée à l'écran.</summary>
+    [JSInvokable] public void Fermee() { Feuilles.Retirer(Demandee); _ouverte = false; StateHasChanged(); }
+
+    public ValueTask DisposeAsync() { Feuilles.Retirer(Demandee); _moi?.Dispose(); return ValueTask.CompletedTask; }
+}

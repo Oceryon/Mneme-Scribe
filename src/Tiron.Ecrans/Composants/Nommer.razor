@@ -1,0 +1,51 @@
+@inject Atelier Atelier
+@inject Messages Messages
+@* Une voix : son nom, ou celle de quelqu'un de déjà nommé. *@
+<Feuille @ref="_feuille" Titre="Qui est-ce ?">
+    @if (_reunion is { } reunion)
+    {
+        <p class="discret">Le nom change partout dans cette transcription.</p>
+        <form @onsubmit="Renommer"><input aria-label="Son nom" placeholder="Son nom" @bind="_nom" @bind:event="oninput" /><button type="submit" class="bouton plein">Enregistrer</button></form>
+        @if (reunion.Locuteurs.Count > 1)
+        {
+            <h3>C'est en fait la même personne que</h3>
+            <div class="choix">
+                @foreach (var l in reunion.Locuteurs.Where(l => l.Id != _id).ToList()) { <button type="button" class="puce t@(Gens.Teinte(l.Id))" @onclick="() => Fusionner(l.Id)">@l.Nom</button> }
+            </div>
+        }
+    }
+</Feuille>
+@code {
+    [Parameter] public EventCallback SurChange { get; set; }
+    Feuille _feuille = null!;
+    Reunion? _reunion;
+    int _id;
+    string _nom = "";
+
+    public void Ouvrir(Reunion r, int id) { (_reunion, _id, _nom) = (r, id, r.NomDe(id) is var n && n.StartsWith("Personne ", StringComparison.Ordinal) ? "" : r.NomDe(id)); _feuille.Ouvrir(); }
+
+    async Task Renommer()
+    {
+        var nom = _nom.Trim();
+        if (nom.Length == 0) return;
+        // Déjà quelqu'un de ce nom : c'est la même personne.
+        if (_reunion!.Locuteurs.Find(l => l.Id != _id && l.Nom.Equals(nom, StringComparison.CurrentCultureIgnoreCase)) is { } meme) { await Fusionner(meme.Id); return; }
+        await Faire($"C'est noté : {nom}.", () => { if (_reunion.Locuteurs.Find(l => l.Id == _id) is { } l) l.Nom = nom; else _reunion.Locuteurs.Add(new() { Id = _id, Nom = nom }); }, null);
+    }
+
+    async Task Fusionner(int vers)
+    {
+        var suite = Atelier.Direct is { } d && d.Reunion == _reunion ? d.Fusionner(_id, vers) : null;
+        await Faire($"Réuni sous {_reunion!.NomDe(vers)}.", () => { foreach (var r in _reunion.Repliques.Where(r => r.Locuteur == _id)) r.Locuteur = vers; _reunion.Locuteurs.RemoveAll(l => l.Id == _id); }, suite);
+    }
+
+    async Task Faire(string dit, Action geste, Action? defaire)
+    {
+        var reunion = _reunion!;
+        Retouche? t; lock (reunion) t = Retouche.Faire(reunion, dit, geste);
+        await _feuille.Fermer();
+        if (t is null) return;
+        await SurChange.InvokeAsync();
+        Messages.Dire(dit, "Annuler", async () => { defaire?.Invoke(); lock (reunion) t.Defaire(); await SurChange.InvokeAsync(); });
+    }
+}

@@ -806,7 +806,7 @@ public partial class PageTranscription : UserControl
         var d = new SaveFileDialog
         {
             Title = "Exporter la transcription", FileName = nom, AddExtension = true,
-            Filter = "Document Word (*.docx)|*.docx|Texte (*.txt)|*.txt|Markdown (*.md)|*.md|Sous-titres (*.srt)|*.srt|Sous-titres pour le web (*.vtt)|*.vtt"
+            Filter = "Document Word (*.docx)|*.docx|Texte (*.txt)|*.txt|Markdown (*.md)|*.md|Sous-titres (*.srt)|*.srt|Sous-titres pour le web (*.vtt)|*.vtt|Pour Tiron ailleurs, avec le son (*.tiron)|*.tiron"
         };
         if (d.ShowDialog(_fenetre) != true) return;
         try { lock (Reunion) Exports.Ecrire(Reunion, d.FileName); }

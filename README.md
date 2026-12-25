@@ -2,18 +2,18 @@
 
 # Tiron
 
-Transcrit en français, en direct, ce qui se dit dans ton micro et sur ton PC. Comme la transcription de Teams, mais avec n'importe quel logiciel de réunion, et sans que rien ne quitte ton ordinateur.
+Transcrit en français, en direct, ce qui se dit sur ton PC ou autour de ton téléphone. Comme la transcription de Teams, mais avec n'importe quel logiciel de réunion, et sans que rien ne quitte ton appareil.
 
 Tiron était le secrétaire de Cicéron. On lui attribue les notes tironiennes, une écriture assez rapide pour suivre la parole.
 
-**[Télécharger pour Windows](https://github.com/Oceryon/Tiron/releases/latest/download/Tiron-win-Setup.exe)** · [Nouveautés](CHANGELOG.md) · [Vie privée](SECURITY.md)
+**[Télécharger pour Windows](https://github.com/Oceryon/Tiron/releases/latest/download/Tiron-win-Setup.exe)** · **[Télécharger pour Android](https://github.com/Oceryon/Tiron/releases/latest/download/Tiron.apk)** · [Nouveautés](CHANGELOG.md) · [Vie privée](SECURITY.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/relire-sombre.png">
   <img src="docs/images/relire-clair.png" alt="Une réunion transcrite : chaque personne a sa couleur, son nom et l'heure de ses phrases">
 </picture>
 
-## Ce que fait Tiron
+## Ce que fait Tiron sur PC
 
 - **Réunion en ligne** : Teams, Zoom, Discord, Jitsi… Ton micro et le son du PC sont écoutés séparément, donc tes phrases portent toujours ton nom.
 - **Discussion dans la pièce** : le micro seul, avec les voix distinguées.
@@ -26,7 +26,23 @@ Pendant l'écoute, le texte s'affiche au fil de la parole, et une fenêtre de so
 
 ![Transcription en cours : le texte, un moment marqué, les notes et la phrase provisoire en bas](docs/images/direct-sombre.png)
 
+## Et sur Android
+
+<p>
+  <img src="docs/images/telephone-ecoute.png" width="260" alt="Le téléphone écoute : le texte s'écrit, l'onde du micro en bas">
+  <img src="docs/images/telephone-relire.png" width="260" alt="La même discussion relue, avec les voix distinguées et un moment marqué">
+</p>
+
+- **Écouter** : pose le téléphone au milieu de la table. Le texte s'écrit en direct, les voix sont distinguées, et cela continue écran éteint. Une notification permet de marquer un moment, de faire une pause et de terminer.
+- **Messages vocaux** : dans WhatsApp ou ailleurs, « Partager » puis Tiron. Les fichiers audio et vidéo aussi.
+- **Relire** : corriger, nommer les voix, réécouter à partir d'une phrase, prendre des notes, chercher, partager en texte ou en Word.
+- **Passer au PC** : « Partager », « Vers Tiron sur le PC » donne un fichier `.tiron` avec le texte, les noms, les notes et le son. Un double-clic l'ouvre dans Tiron sur le PC, et l'export du PC en crée aussi pour le téléphone.
+
+Un téléphone ne laisse pas une application entendre un appel, ni ce que dit l'autre côté, ni le micro pendant ce temps. Pour une réunion en ligne ou un appel, prends la version PC, ou pose le téléphone près d'un autre appareil en haut-parleur.
+
 ## Installer
+
+### Sur PC
 
 Il faut Windows 10 (version 2004) ou 11 en 64 bits, environ 1,5 Go de place et 8 Go de mémoire. Aucune carte graphique particulière.
 
@@ -34,6 +50,16 @@ Il faut Windows 10 (version 2004) ou 11 en 64 bits, environ 1,5 Go de place et 8
 2. Au premier lancement, il télécharge ses modèles de parole (700 Mo). Ensuite, il marche sans connexion.
 
 Les versions suivantes se proposent d'elles-mêmes dans l'application.
+
+### Sur Android
+
+Il faut Android 8 ou plus, 1 Go de place et de préférence 6 Go de mémoire : avec moins, Android risque de fermer Tiron pendant qu'il écrit.
+
+1. Télécharge `Tiron.apk` depuis le téléphone et ouvre-le. Tiron n'est pas dans le Play Store : Android demande d'autoriser ton navigateur à installer des applications.
+2. Au premier lancement, appuie sur « Télécharger » pour prendre le modèle de parole (700 Mo, une seule fois). Ensuite, il marche sans connexion.
+3. Sur un Xiaomi, un Redmi ou un Poco, si l'écoute s'arrête écran éteint : Paramètres, Applications, Tiron, Économie de batterie, « Aucune restriction ».
+
+Tiron signale les nouvelles versions sur son accueil. Elles s'installent par-dessus l'ancienne, sans rien perdre.
 
 ## Ce qu'il faut savoir
 
@@ -54,7 +80,7 @@ dotnet build -c Release
 dotnet run --project src/Tiron -c Release
 ```
 
-Le moteur est dans `src/Tiron.Coeur`, l'interface dans `src/Tiron`, les essais dans `tests`, le reste dans [`outils`](outils/README.md).
+Le moteur est dans `src/Tiron.Coeur`, l'interface du PC dans `src/Tiron`, les écrans du téléphone dans `src/Tiron.Ecrans`, l'appli Android qui les montre dans `src/Tiron.Android`, les essais dans `tests`, le reste dans [`outils`](outils/README.md).
 
 ## Licence
 

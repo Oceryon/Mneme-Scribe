@@ -11,7 +11,9 @@ public sealed record Reglage(
     /// <summary>Le micro n'a qu'une personne devant lui : tout ce qu'il entend porte ce nom. Null pour distinguer les voix.</summary>
     string? NomDuMicro,
     /// <summary>Chaque terme mal entendu, et ce qu'il faut écrire à la place.</summary>
-    IReadOnlyList<(string Entendu, string Ecrit)>? Corrections = null);
+    IReadOnlyList<(string Entendu, string Ecrit)>? Corrections = null,
+    /// <summary>Repos après chaque aperçu, en multiple du temps qu'il a pris : 1 occupe la moitié du temps, 3 le quart et ménage une batterie.</summary>
+    double Repos = 1);
 
 /// <summary>
 /// Transcrit un ou deux flux en même temps. Deux fils : l'un écoute (découpage en passages, enregistrement), l'autre écrit.
@@ -19,7 +21,7 @@ public sealed record Reglage(
 /// </summary>
 public sealed class Session : IDisposable
 {
-    const int Hz = Audio.Captation.Frequence;
+    const int Hz = Audio.Son.Frequence;
     readonly Reglage _reglage;
     readonly Reconnaissance _lecture;
     readonly Empreintes _empreintes;
@@ -222,8 +224,7 @@ public sealed class Session : IDisposable
                 var texte = Corriger(phrases);
                 if (piste.Voie == Voie.Micro && EstUnEcho(texte, passage.Debut / (double)Hz, (passage.Debut + passage.Son.Length) / (double)Hz)) texte = "";
                 Montrer(piste, texte);
-                // La moitié du temps au plus pour les aperçus, le reste pour l'ordinateur.
-                prochain = Environment.TickCount64 + Math.Max(200, chrono.ElapsedMilliseconds);
+                prochain = Environment.TickCount64 + Math.Max(200, (long)(chrono.ElapsedMilliseconds * _reglage.Repos));
             }
         }
     }

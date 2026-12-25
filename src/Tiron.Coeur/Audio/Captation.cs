@@ -15,7 +15,7 @@ public sealed record Peripherique(string Id, string Nom);
 /// </summary>
 public sealed class Captation : IDisposable
 {
-    public const int Frequence = 16000;
+    public const int Frequence = Son.Frequence;
     const double RetardTolere = 0.45, RetardLaisse = 0.2;
 
     readonly bool _ordinateur, _annulerEcho;

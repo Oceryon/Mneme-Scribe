@@ -1,0 +1,47 @@
+@* Le texte, comme il se lit : un nom, puis ce que cette personne a dit. Un appui sur un passage ou sur un nom ouvre de quoi le corriger. *@
+@foreach (var tour in _tours)
+{
+    <section class="tour t@(Gens.Teinte(tour[0].Locuteur))" @key="tour[0]">
+        <button type="button" class="qui" @onclick="() => SurNom.InvokeAsync(tour[0].Locuteur)">
+            <span class="pastille" aria-hidden="true">@Gens.Initiales(Reunion.NomDe(tour[0].Locuteur))</span>
+            <span class="nom">@Reunion.NomDe(tour[0].Locuteur)</span>
+            <span class="heure">@Reunion.Heure(tour[0].Debut)</span>
+        </button>
+        @foreach (var r in tour)
+        {
+            <p @key="r" role="button" tabindex="0" id="p@(Rang(r))" class="@(r == Joue ? "joue" : "") @(_marques.Contains(r) ? "marque" : "")" @onclick="() => SurPassage.InvokeAsync(r)">@if (_marques.Contains(r)) {<Icone Nom="etoile" /><span class="lu">Moment marqué. </span>}@r.Texte</p>
+        }
+    </section>
+}
+@code {
+    [Parameter, EditorRequired] public Reunion Reunion { get; set; } = null!;
+    /// <summary>Change quand le texte a changé : sans cela, une longue réunion serait redessinée dix fois par seconde.</summary>
+    [Parameter] public int Etat { get; set; }
+    [Parameter] public Replique? Joue { get; set; }
+    /// <summary>N'en montrer que les derniers ; 0 pour tout.</summary>
+    [Parameter] public int Derniers { get; set; }
+    [Parameter] public EventCallback<Replique> SurPassage { get; set; }
+    [Parameter] public EventCallback<int> SurNom { get; set; }
+    List<List<Replique>> _tours = [];
+    HashSet<Replique> _marques = [];
+    Dictionary<Replique, int> _rangs = [];
+    (Reunion?, int, Replique?, int) _vu;
+    bool _change;
+
+    int Rang(Replique r) => _rangs[r];
+
+    protected override void OnParametersSet()
+    {
+        var la = (Reunion, Etat, Joue, Derniers);
+        if (_change = la != _vu) _vu = la; else return;
+        lock (Reunion)
+        {
+            var tous = Reunion.Repliques;
+            _marques = [.. Reunion.Marques([.. tous.Select(r => r.Debut)]).Select(i => tous[i])];
+            _rangs = tous.Select((r, i) => (r, i)).ToDictionary(x => x.r, x => x.i);
+            _tours = Gens.Tours(Derniers > 0 ? tous.Skip(tous.Count - Derniers) : tous);
+        }
+    }
+
+    protected override bool ShouldRender() => _change;
+}

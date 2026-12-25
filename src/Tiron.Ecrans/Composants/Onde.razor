@@ -1,0 +1,16 @@
+@inject Atelier Atelier
+@implements IDisposable
+@* L'onde du micro, qui défile vers la gauche. *@
+<svg class="onde @(Atelier.Direct?.EnPause == true ? "calme" : "")" viewBox="0 0 384 48" preserveAspectRatio="none" aria-hidden="true">
+    @for (var i = 0; i < _niveaux.Length; i++)
+    {
+        var h = Math.Max(3, _niveaux[i] * 46);
+        <rect x="@(i * 8 + 2)" y="@((24 - h / 2).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))" width="4" height="@(h.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))" rx="2" />
+    }
+</svg>
+@code {
+    double[] _niveaux = new double[48];
+    Timer? _rythme;
+    protected override void OnInitialized() => _rythme = new(_ => InvokeAsync(() => { _niveaux = Atelier.LireLOnde(); StateHasChanged(); }), null, 0, 125);
+    public void Dispose() => _rythme?.Dispose();
+}

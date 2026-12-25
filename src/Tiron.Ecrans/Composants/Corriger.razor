@@ -1,0 +1,84 @@
+@inject Atelier Atelier
+@inject Messages Messages
+@* Un passage : son texte, qui l'a dit, et ce qu'on peut en faire. *@
+<Feuille @ref="_feuille" Titre="@($"À {Reunion.Heure(_r?.Debut ?? 0)}")">
+    @if (_r is { } r && _reunion is { } reunion)
+    {
+        <textarea rows="4" aria-label="Texte du passage" @bind="_texte" @bind:event="oninput"></textarea>
+        <h3>Qui parle ?</h3>
+        <div class="choix">
+            @foreach (var l in reunion.Locuteurs.ToList())
+            {
+                <button type="button" class="puce t@(Gens.Teinte(l.Id)) @(_qui == l.Id ? "choisie" : "")" aria-pressed="@(_qui == l.Id ? "true" : "false")" @onclick="() => _qui = l.Id">@l.Nom</button>
+            }
+            <button type="button" class="puce @(_qui is null ? "choisie" : "")" aria-pressed="@(_qui is null ? "true" : "false")" @onclick="() => _qui = null">Quelqu'un d'autre</button>
+        </div>
+        @if (_qui is null) { <input aria-label="Son nom" placeholder="Son nom" @bind="_nouveau" @bind:event="oninput" /> }
+        <div class="gestes">
+            @if (SurJouer.HasDelegate) { <button type="button" class="bouton" @onclick="Jouer"><Icone Nom="jouer" />Écouter d'ici</button> }
+            <button type="button" class="bouton" @onclick="Marquer"><Icone Nom="etoile" />@(Marque is null ? "Marquer" : "Ne plus marquer")</button>
+            <button type="button" class="bouton danger" @onclick="Supprimer"><Icone Nom="poubelle" />Supprimer</button>
+        </div>
+        <button type="button" class="bouton plein" @onclick="Enregistrer">Enregistrer</button>
+    }
+</Feuille>
+@code {
+    [Parameter] public EventCallback SurChange { get; set; }
+    [Parameter] public EventCallback<double> SurJouer { get; set; }
+    Feuille _feuille = null!;
+    Reunion? _reunion;
+    Replique? _r;
+    string _texte = "", _nouveau = "";
+    int? _qui;
+
+    public void Ouvrir(Reunion reunion, Replique r) { (_reunion, _r, _texte, _qui, _nouveau) = (reunion, r, r.Texte, r.Locuteur, ""); StateHasChanged(); _feuille.Ouvrir(); }
+
+    double? Marque { get { lock (_reunion!) return _reunion.Moments.Where(m => m >= _r!.Debut - 0.05 && m <= _r.Fin + 0.05).Select(m => (double?)m).FirstOrDefault(); } }
+
+    async Task Jouer() { await _feuille.Fermer(); await SurJouer.InvokeAsync(_r!.Debut); }
+
+    async Task Marquer()
+    {
+        if (Marque is { } m) lock (_reunion!) _reunion.Moments.Remove(m); else lock (_reunion!) _reunion.Moments.Add(_r!.Debut);
+        await _feuille.Fermer(); await SurChange.InvokeAsync();
+    }
+
+    async Task Supprimer() { var r = _r!; await Faire("Passage supprimé.", () => _reunion!.Repliques.Remove(r)); }
+
+    async Task Enregistrer()
+    {
+        var (r, avant, apres, reunion) = (_r!, _r!.Texte, _texte.Trim(), _reunion!);
+        var qui = _qui;
+        await Faire("Corrigé.", () =>
+        {
+            if (apres.Length > 0) r.Texte = apres;
+            if (qui == r.Locuteur) return;
+            if (qui is null)
+            {
+                var nom = _nouveau.Trim();
+                if (reunion.Locuteurs.Find(l => l.Nom.Equals(nom, StringComparison.CurrentCultureIgnoreCase)) is { } deja) qui = deja.Id;
+                else { qui = reunion.Locuteurs.Select(l => l.Id).Append(100).Max() + 1; reunion.Locuteurs.Add(new() { Id = qui.Value, Nom = nom.Length > 0 ? nom : "Quelqu'un d'autre" }); }
+            }
+            (r.Locuteur, r.Fige) = (qui.Value, true);
+        });
+        // Un nom corrigé une fois peut l'être partout, ici et à l'avenir.
+        if (apres == avant || Tiron.Parole.Corrections.Deduire(avant, apres) is not var (entendu, ecrit)) return;
+        Messages.Dire($"Toujours écrire « {ecrit} » pour « {entendu} » ?", "Oui", async () =>
+        {
+            Atelier.Reglages.Corrections = Tiron.Parole.Corrections.Ajouter(Atelier.Reglages.Corrections, entendu, ecrit);
+            Atelier.Reglages.Enregistrer();
+            lock (reunion) reunion.Corriger(new([(entendu, ecrit)]));
+            await SurChange.InvokeAsync();
+        });
+    }
+
+    async Task Faire(string dit, Action geste)
+    {
+        var reunion = _reunion!;
+        Retouche? t; lock (reunion) t = Retouche.Faire(reunion, dit, geste);
+        await _feuille.Fermer();
+        if (t is null) return;
+        await SurChange.InvokeAsync();
+        Messages.Dire(dit, "Annuler", async () => { lock (reunion) t.Defaire(); await SurChange.InvokeAsync(); });
+    }
+}

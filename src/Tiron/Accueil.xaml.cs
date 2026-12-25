@@ -122,14 +122,9 @@ public partial class Accueil : UserControl
 
     async void UnFichier(object s, RoutedEventArgs e)
     {
-        var motifs = string.Join(";", Fichier.Extensions.Select(x => "*" + x));
-        var d = new OpenFileDialog { Title = "Fichiers à transcrire", Multiselect = true, Filter = $"Audio et vidéo|{motifs}|Tous les fichiers|*.*" };
+        var motifs = string.Join(";", Fichier.Extensions.Append(Tiron.Reunions.Paquet.Extension).Select(x => "*" + x));
+        var d = new OpenFileDialog { Title = "Fichiers à transcrire, ou transcriptions venues du téléphone", Multiselect = true, Filter = $"Audio, vidéo et transcriptions|{motifs}|Tous les fichiers|*.*" };
         if (d.ShowDialog(_fenetre) == true) await _fenetre.TranscrireAsync(d.FileNames);
-    }
-
-    internal async Task TranscrireAsync(string fichier)
-    {
-        if (Emplacements.Modeles.Prets) await _fenetre.TranscrireAsync([fichier]);
     }
 
     async void Telecharger(object s, RoutedEventArgs e)

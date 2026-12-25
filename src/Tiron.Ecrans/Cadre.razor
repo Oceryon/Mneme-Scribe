@@ -1,0 +1,40 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject Atelier Atelier
+@inject Messages Messages
+@inject Script Script
+@inject IAppareil Appareil
+@inject NavigationManager Navigation
+@Body
+<div class="message-zone" role="status" aria-live="polite">
+    @if (Messages.Texte is not null)
+    {
+        <div class="message"><span>@Messages.Texte</span>@if (Messages.Action is not null) {<button type="button" @onclick="Messages.Faire">@Messages.Action</button>}</div>
+    }
+</div>
+@code {
+    string? _theme;
+
+    protected override void OnInitialized()
+    {
+        Messages.Change += Redessiner;
+        Atelier.Appel += Redessiner;
+        Atelier.Dit += Dire;
+        _ = Atelier.OuvrirAsync();
+        _ = Atelier.ChercherUneVersionAsync(false);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool premier)
+    {
+        if (Atelier.PrendreLeMot() is { } mot) Dire(mot);
+        if (Atelier.PrendreLAdresse() is { } adresse) { await Script.Appeler("toutFermer"); Navigation.NavigateTo(adresse); }
+        if (_theme == Atelier.Reglages.Theme) return;
+        _theme = Atelier.Reglages.Theme;
+        Appareil.SuivreLeTheme(_theme);
+        await Script.Appeler("theme", _theme);
+    }
+
+    void Dire(string texte) => InvokeAsync(() => Messages.Dire(texte));
+    void Redessiner() => InvokeAsync(StateHasChanged);
+    public void Dispose() { Messages.Change -= Redessiner; Atelier.Appel -= Redessiner; Atelier.Dit -= Dire; }
+}

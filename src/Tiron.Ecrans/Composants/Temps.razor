@@ -1,0 +1,8 @@
+@inject Atelier Atelier
+@implements IDisposable
+<span class="temps">@(Reunion.Heure(Atelier.Direct?.Position ?? 0))</span>
+@code {
+    Timer? _rythme;
+    protected override void OnInitialized() => _rythme = new(_ => InvokeAsync(StateHasChanged), null, 0, 500);
+    public void Dispose() => _rythme?.Dispose();
+}

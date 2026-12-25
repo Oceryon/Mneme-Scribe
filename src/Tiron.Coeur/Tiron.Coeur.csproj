@@ -1,12 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Deux fois le même moteur : pour Windows, avec ce qui écoute et lit le son là-bas ; et sans rien de Windows, pour le téléphone. -->
   <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>net10.0-windows10.0.19041.0;net10.0</TargetFrameworks>
     <RootNamespace>Tiron</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <RuntimeIdentifier />
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
     <PackageReference Include="Ical.Net" Version="5.2.4" />
-    <PackageReference Include="NAudio" Version="3.4.0" />
     <InternalsVisibleTo Include="Tiron.Tests" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
+    <PackageReference Include="NAudio" Version="3.4.0" />
+    <Compile Remove="Audio/Decodeur.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="NAudio.Core" Version="3.4.0" />
+    <Compile Remove="Audio/Captation.cs;Audio/Egarement.cs;Audio/Fichier.cs;Agenda/Outlook.cs" />
   </ItemGroup>
 </Project>

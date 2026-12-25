@@ -1,0 +1,51 @@
+@page "/reglages"
+@inherits Ecran
+@{ var g = Atelier.Reglages; }
+<main class="page reglages">
+    <header class="tete"><a class="rond" href="" aria-label="Retour à la liste"><Icone Nom="retour" /></a><h1>Réglages</h1></header>
+
+    <label class="case"><input type="checkbox" checked="@g.GarderLeSon" @onchange="@(e => Changer(() => g.GarderLeSon = e.Value is true))" /><span><b>Garder l'enregistrement</b><small>Pour réécouter, ranger les voix à nouveau ou tout réécrire. Environ 15 Mo par heure.</small></span></label>
+
+    <h2>Mots à corriger</h2>
+    <p class="discret">Pour les noms et les sigles que Tiron entend de travers. Une ligne par mot : ce qu'il écrit = ce qu'il faut écrire.</p>
+    <textarea rows="5" aria-label="Mots à corriger" placeholder="jit si = Jitsi" value="@g.Corrections" @onchange="@(e => Changer(() => g.Corrections = (e.Value as string ?? "").ReplaceLineEndings("\n")))"></textarea>
+
+    <h2>Consigne du compte rendu</h2>
+    <p class="discret">Placée devant le texte par « Copier pour un compte rendu ». Vide, elle redevient celle d'origine.</p>
+    <textarea rows="5" aria-label="Consigne du compte rendu" value="@(g.Consigne ?? Exports.Consigne)" @onchange="Consigne"></textarea>
+
+    <h2>Apparence</h2>
+    <div class="choix">
+        @foreach (var (valeur, nom) in new[] { ("auto", "Comme le téléphone"), ("clair", "Clair"), ("sombre", "Sombre") })
+        {
+            <button type="button" class="puce @(g.Theme == valeur ? "choisie" : "")" aria-pressed="@(g.Theme == valeur ? "true" : "false")" @onclick="() => Theme(valeur)">@nom</button>
+        }
+    </div>
+
+    @if (_jetees.Count > 0)
+    {
+        <h2>Transcriptions supprimées</h2>
+        <p class="discret">Effacées pour de bon après trente jours.</p>
+        <ul class="liste">@foreach (var r in _jetees) { <li class="jetee" @key="r.Dossier"><span><b>@r.Titre</b><small>@Gens.Quand(r.Date) · @Gens.Longueur(r.Duree)</small></span><button type="button" class="bouton" @onclick="() => Reprendre(r)">Reprendre</button></li> }</ul>
+        <button type="button" class="bouton danger" @onclick="Vider">@(_sur ? "Oui, les effacer pour toujours" : "Les effacer maintenant")</button>
+    }
+
+    <h2>Tiron @Appareil.Version</h2>
+    <p class="discret">Ni le son ni le texte ne quittent ce téléphone, sauf si tu les partages. Tiron ne se connecte qu'à GitHub : pour prendre son modèle, et pour voir s'il existe une nouvelle version.</p>
+    <label class="case"><input type="checkbox" checked="@g.ChercherLesVersions" @onchange="@(e => Changer(() => g.ChercherLesVersions = e.Value is true))" /><span><b>Chercher les nouvelles versions</b><small>Une fois par jour, à l'ouverture</small></span></label>
+    <div class="gestes">
+        <button type="button" class="bouton" @onclick="Chercher">Chercher maintenant</button>
+        <button type="button" class="bouton" @onclick="() => Appareil.Ouvrir(Atelier.Site)">Tiron pour PC</button>
+    </div>
+</main>
+@code {
+    IReadOnlyList<Reunion> _jetees = [];
+    bool _sur;
+    protected override void OnInitialized() { base.OnInitialized(); _jetees = Atelier.Jetees; }
+    void Changer(Action geste) { geste(); Atelier.Reglages.Enregistrer(); }
+    void Consigne(ChangeEventArgs e) => Changer(() => Atelier.Reglages.Consigne = e.Value is string t && t.Trim().Length > 0 && t.ReplaceLineEndings("\n").Trim() != Exports.Consigne.ReplaceLineEndings("\n").Trim() ? t : null);
+    async Task Theme(string t) { Changer(() => Atelier.Reglages.Theme = t); Appareil.SuivreLeTheme(t); await Script.Appeler("theme", t); }
+    void Reprendre(Reunion r) { Atelier.Reprendre(r.Dossier); _jetees = Atelier.Jetees; Messages.Dire("Elle est revenue dans la liste."); }
+    void Vider() { if (!_sur) { _sur = true; return; } Atelier.ViderLaCorbeille(); _jetees = []; _sur = false; }
+    async Task Chercher() { Messages.Dire("Je regarde…"); Messages.Dire(await Atelier.ChercherUneVersionAsync(true)); }
+}

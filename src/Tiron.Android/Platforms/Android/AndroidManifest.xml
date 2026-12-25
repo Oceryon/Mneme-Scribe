@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Internet : prendre le modèle et voir s'il existe une nouvelle version, chez GitHub, rien d'autre.
+     allowBackup à faux : sans cela, Android copierait les transcriptions dans le compte Google. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
+  <application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/rien_ne_sort"
+               android:icon="@mipmap/icone" android:roundIcon="@mipmap/icone_round" android:supportsRtl="true" android:usesCleartextTraffic="false">
+    <!-- Une bibliothèque d'Android irait demander des emojis aux services Google au lancement. Tiron n'en a pas besoin. -->
+    <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup"
+              android:exported="false" tools:node="merge">
+      <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
+    </provider>
+  </application>
+</manifest>

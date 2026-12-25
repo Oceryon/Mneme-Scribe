@@ -1,0 +1,85 @@
+@page "/direct"
+@inherits Ecran
+@if (Atelier.Direct is { } d)
+{
+    <main class="page direct">
+        <header class="tete">
+            <a class="rond" href="" aria-label="Retour à la liste"><Icone Nom="retour" /></a>
+            <input class="titre" aria-label="Titre" value="@d.Reunion.Titre" @onchange="Renommer" />
+        </header>
+        @if (Atelier.MicroPris) { <p class="alerte">Une autre application se sert du micro, un appel sans doute. Android ne laisse alors rien entendre à Tiron. L'écoute reprendra seule.</p> }
+        @if (d.SonPerdu) { <p class="alerte">Il n'y a plus de place pour le son. Le texte, lui, continue.</p> }
+        @if (d.Panne is { } panne) { <p class="alerte">Tiron n'arrive plus à écrire (@panne.Message). Appuie sur Terminer : ce qui est écrit est gardé, et le son aussi.</p> }
+        @if (_caches > 0) { <button type="button" class="lien" @onclick="() => _tout = true">Voir les @_caches passages d'avant</button> }
+        <div class="texte">
+            <Passages Reunion="d.Reunion" Etat="_etat" Derniers="@(_tout ? 0 : Visibles)" SurPassage="@(r => _corriger.Ouvrir(d.Reunion, r))" SurNom="@(id => _nommer.Ouvrir(d.Reunion, id))" />
+            @if (d.Apercu.Length > 0) { <p class="apercu" aria-live="off">@d.Apercu</p> }
+            else if (d.Reunion.Repliques.Count == 0)
+            {
+                <p class="vide">@(!d.Pret ? "Le modèle se charge. Tu peux déjà parler, rien n'est perdu." : d.EnDirect ? "J'écoute. Le texte s'écrit ici dès que quelqu'un parle." : "Lecture du fichier…")</p>
+            }
+            <span id="fin"></span>
+        </div>
+    </main>
+    <nav class="quai direct" aria-label="Écoute">
+        @if (d.EnDirect)
+        {
+            <div class="etat"><Onde /><Temps />@if (d.Attente > 20) { <small>@(d.Attente.ToString("0")) s de retard, rien n'est perdu</small> }</div>
+            <div class="commandes">
+                <button type="button" class="rond grand" aria-label="Marquer ce moment" @onclick="Atelier.Marquer" disabled="@d.Clos"><Icone Nom="etoile" /></button>
+                <button type="button" class="rond grand" aria-label="@(d.EnPause ? "Reprendre" : "Pause")" @onclick="Atelier.Pause" disabled="@d.Clos"><Icone Nom="@(d.EnPause ? "jouer" : "pause")" /></button>
+                <button type="button" class="rond grand" aria-label="Notes" @onclick="() => _notes.Ouvrir()"><Icone Nom="note" /></button>
+                <button type="button" class="ecouter" @onclick="Terminer" disabled="@d.Clos"><Icone Nom="carre" /><span>@(d.Clos ? "Je finis…" : "Terminer")</span></button>
+            </div>
+        }
+        else
+        {
+            <progress value="@(d.Position - d.Attente)" max="@Math.Max(1, d.DureeDuFichier)" aria-label="Avancement"></progress>
+            <div class="commandes"><button type="button" class="ecouter" @onclick="Atelier.ArreterLeFichierAsync" disabled="@d.Clos"><Icone Nom="carre" /><span>@(d.Clos ? "Je finis…" : "Arrêter")</span></button></div>
+        }
+    </nav>
+    <Corriger @ref="_corriger" SurChange="Modifie" />
+    <Nommer @ref="_nommer" SurChange="Modifie" />
+    <Feuille @ref="_notes" Titre="Notes"><textarea class="notes" rows="9" aria-label="Notes" placeholder="Ce que tu veux retenir" value="@d.Reunion.Notes" @oninput="Noter"></textarea></Feuille>
+}
+else
+{
+    <main class="page"><header class="tete"><a class="rond" href="" aria-label="Retour à la liste"><Icone Nom="retour" /></a></header><p class="vide">Rien ne s'écrit en ce moment.</p></main>
+}
+@code {
+    const int Visibles = 60;
+    Corriger _corriger = null!;
+    Nommer _nommer = null!;
+    Feuille _notes = null!;
+    bool _tout, _fin;
+    int _etat, _gestes, _caches;
+    string? _dossier;
+    Ecoute? _suivie;
+
+    protected override void OnInitialized() { base.OnInitialized(); Changer(); }
+
+    protected override void Changer()
+    {
+        if (Atelier.Direct is { } d)
+        {
+            if (_suivie != d) (_suivie, _dossier, _tout) = (d, Accueil.Adresse(d.Reunion), false);
+            int n; lock (d.Reunion) n = d.Reunion.Repliques.Count + d.Reunion.Moments.Count * 100_000;
+            _etat = HashCode.Combine(n, _gestes);
+            _caches = _tout ? 0 : Math.Max(0, n % 100_000 - Visibles);
+        }
+        // Un fichier s'est fini tout seul sous nos yeux : on montre ce qu'il a donné.
+        else if (_suivie is { EnDirect: false } && !_fin) { _fin = true; Navigation.NavigateTo(Atelier.Trouver(Path.GetFileName(_suivie.Reunion.Dossier)) is null ? "" : _dossier!, replace: true); }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool premier) => await Script.Appeler("suivre", "fin", premier);
+
+    void Modifie() { _gestes++; if (Atelier.Direct is { } d) Atelier.Enregistrer(d.Reunion); }
+    void Renommer(ChangeEventArgs e) { if (Atelier.Direct is { } d && (e.Value as string)?.Trim() is { Length: > 0 } t) { d.Reunion.Titre = t; Atelier.Enregistrer(d.Reunion); } }
+    void Noter(ChangeEventArgs e) { if (Atelier.Direct is { } d) { d.Reunion.Notes = e.Value as string ?? ""; Atelier.Enregistrer(d.Reunion); } }
+
+    async Task Terminer()
+    {
+        _fin = true;
+        if (await Atelier.TerminerAsync() is { } r) Navigation.NavigateTo(Accueil.Adresse(r), replace: true);
+    }
+}

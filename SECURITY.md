@@ -1,10 +1,10 @@
 # Vie privée et sécurité
 
-## Ce qui sort du PC
+## Ce qui sort de l'appareil
 
 Ni le son, ni le texte, ni les noms. L'application ne se connecte d'elle-même qu'à GitHub, pour deux choses :
 
-- au premier lancement, télécharger les modèles (700 Mo), dont l'empreinte est vérifiée ;
+- au premier lancement, ou quand tu le demandes sur le téléphone, télécharger les modèles (700 Mo), dont l'empreinte est vérifiée ;
 - au démarrage, regarder s'il existe une nouvelle version. Cela se coupe dans les réglages.
 
 Si tu lui donnes l'adresse d'un agenda en ligne, elle le demande aussi à cette adresse, toutes les cinq minutes environ tant que l'accueil est affiché ou que Tiron reste près de l'horloge, et n'y envoie rien d'autre que la demande.
@@ -34,13 +34,27 @@ Pour distinguer les voix, l'application calcule une empreinte de chaque voix. El
 
 La désinstallation retire l'application et les modèles. Tes transcriptions restent.
 
+## Sur le téléphone
+
+- Les transcriptions, les enregistrements et les réglages sont dans le dossier privé de l'application, que les autres applications ne voient pas. **Désinstaller Tiron les efface** : partage d'abord ce que tu veux garder.
+- Ils ne partent pas dans la sauvegarde du téléphone vers Google.
+- Le micro n'est ouvert que pendant une écoute, et une notification le montre tout du long. Aucune autre application ne peut la lancer à ta place.
+- Un fichier partagé avec Tiron est copié, écrit, puis la copie est effacée ; seul l'enregistrement est gardé, si tu l'as choisi. Un fichier que tu partages depuis Tiron passe par un dossier temporaire, vidé au partage suivant.
+- Permissions : le micro ; les notifications ; Internet et l'état de la connexion, pour le modèle et les nouvelles versions ; rester en marche écran éteint.
+
+## Les fichiers « .tiron »
+
+Ce sont des archives ZIP : la transcription, et le son si elle en a un. Ils ne sont pas chiffrés. À la réception, Tiron n'en prend que ces deux éléments, et ne les écrit que dans un dossier neuf.
+
 ## Prévenir les autres
 
 En France, enregistrer sans son accord une conversation privée est un délit ([article 226-1 du Code pénal](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049312755)). Préviens avant de commencer.
 
-## Installateur non signé
+## Signatures
 
-L'application n'a pas de certificat de signature : Windows affichera un avertissement. L'installateur est construit publiquement par GitHub à partir de ce code, et chaque fichier porte son empreinte SHA-256 sur la page de la version.
+L'application Android est signée avec une clé propre à Tiron : Android refuse une mise à jour qui ne porterait pas la même.
+
+Celle du PC n'a pas de certificat de signature : Windows affichera un avertissement. L'installateur est construit publiquement par GitHub à partir de ce code, et chaque fichier porte son empreinte SHA-256 sur la page de la version.
 
 ## Signaler une faille
 

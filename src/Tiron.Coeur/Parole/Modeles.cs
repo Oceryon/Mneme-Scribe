@@ -42,7 +42,7 @@ public sealed class Modeles(string dossier, IReadOnlyList<FichierModele>? fichie
     public async Task TelechargerAsync(IProgress<Avancement>? suivi, CancellationToken arret, HttpMessageHandler? reseau = null)
     {
         Directory.CreateDirectory(Dossier);
-        var libre = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Dossier))!).AvailableFreeSpace;
+        var libre = new DriveInfo(OperatingSystem.IsWindows() ? Path.GetPathRoot(Path.GetFullPath(Dossier))! : Dossier).AvailableFreeSpace;
         if (libre < Manque + 200_000_000) throw new IOException($"Il manque de la place sur le disque : {(Manque + 200_000_000) / 1e9:0.0} Go sont nécessaires, {libre / 1e9:0.0} Go sont libres.");
         using var client = reseau is null ? new HttpClient() : new HttpClient(reseau, false);
         client.Timeout = Timeout.InfiniteTimeSpan;
