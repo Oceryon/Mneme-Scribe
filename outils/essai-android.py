@@ -4,6 +4,7 @@
 
 ATTENTION : il efface les transcriptions de Tiron sur l'appareil. À lancer sur un simulateur.
 Le dossier des sons contient « vocal.ogg » et « recue.tiron ». Le modèle de parole est pris pour de vrai : 700 Mo.
+Demande « uiautomator2 » : l'outil d'Android refuse de lire un écran qui change sans cesse, ce que fait celui d'une écoute.
 """
 import re
 import subprocess
@@ -12,10 +13,13 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import uiautomator2
+
 APPLI = "io.github.oceryon.tiron"
 apk, captures, sons = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 precedente = sys.argv[4] if len(sys.argv) > 4 else None
 captures.mkdir(parents=True, exist_ok=True)
+lecteur = None
 
 
 def adb(*arguments, binaire=False, refus=False):
@@ -27,17 +31,20 @@ def adb(*arguments, binaire=False, refus=False):
 
 def ecran():
     """Tout ce qu'Android voit à l'écran : le texte de chaque élément, et où il est."""
+    global lecteur
     for _ in range(3):
         try:
-            adb("shell", "uiautomator", "dump", "/sdcard/ecran.xml")
+            lecteur = lecteur or uiautomator2.connect()
             elements = []
-            for n in ET.fromstring(adb("exec-out", "cat", "/sdcard/ecran.xml", binaire=True)).iter("node"):
+            for n in ET.fromstring(lecteur.dump_hierarchy()).iter("node"):
                 x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
                 texte = (n.get("text") or n.get("content-desc") or "").replace("\xa0", " ").strip()
                 if texte and x2 > x1 and y2 > y1:
                     elements.append((texte, (x1 + x2) // 2, (y1 + y2) // 2))
             return elements
-        except (RuntimeError, ET.ParseError):
+        except (RuntimeError, ET.ParseError, uiautomator2.exceptions.BaseException, OSError) as e:
+            print(f"Écran illisible : {e!r}"[:300], flush=True)
+            lecteur = None
             time.sleep(1)
     return []
 
@@ -298,7 +305,15 @@ def sombre():
 
 try:
     for f in ("vocal.ogg", "recue.tiron"):
-        adb("push", str(sons / f), f"/sdcard/Download/{f}")
+        # Juste après l'allumage, Android 16 n'ouvre pas encore son stockage.
+        for essai in range(40):
+            try:
+                adb("push", str(sons / f), f"/sdcard/Download/{f}")
+                break
+            except RuntimeError:
+                if essai == 39:
+                    raise
+                time.sleep(3)
     adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
     premiere_fois()
     ecouter()
@@ -314,8 +329,8 @@ try:
     assert APPLI not in pannes, pannes
     dire("Tout va bien")
 except BaseException:
-    try:
-        capturer("erreur")
-    finally:
-        print(adb("logcat", "-d", "-t", "400", "AndroidRuntime:E", "Tiron:V", "DOTNET:V", "mono-rt:V", "ActivityManager:W", "*:S"), flush=True)
+    capturer("erreur")
     raise
+finally:
+    (captures / "journal.txt").write_bytes(adb("logcat", "-d", binaire=True))
+    (captures / "arrets.txt").write_text(adb("shell", "dumpsys", "activity", "exit-info", APPLI), encoding="utf-8")
