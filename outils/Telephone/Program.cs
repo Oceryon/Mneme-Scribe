@@ -112,6 +112,14 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
     public void Ouvrir(string adresse) { }
     public void SuivreLeTheme(string theme) { }
 
+    /// <summary>Un fichier donné par une autre application.</summary>
+    async Task Partager(Atelier a)
+    {
+        var copie = Path.Combine(Directory.CreateDirectory(Path.Combine(donnees, "recus")).FullName, "vocal" + Path.GetExtension(micro));
+        File.Copy(micro, copie, true);
+        if (await a.PrendreAsync([new Recu(copie, Path.GetFileName(copie), DateTime.Now)]) is { } adresse) a.Aller(adresse);
+    }
+
     public void Faire(string geste, Atelier a)
     {
         switch (geste)
@@ -120,6 +128,7 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
             case "micro-rendu": _muet?.Invoke(false); break;
             case "petit": Memoire = 3.7; DonneesMobiles = true; break;
             case "moment": a.Marquer(); break;
+            case "partage": _ = Partager(a); break;
             case "eteint": a.Visible = false; break;
             case "allume": a.Visible = true; break;
             case "branche": Branche = true; _ = a.EcrireCeQuiAttendAsync(); break;

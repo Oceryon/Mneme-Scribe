@@ -321,6 +321,11 @@ def par_un_partage():
 
 
 def venue_du_pc():
+    # Changer la taille du texte recrée l'écran. L'ancienne page, restée en vie, prenait pour elle ce qui arrive ensuite.
+    for taille in ("1.15", "1.0"):
+        adb("shell", "settings", "put", "system", "font_scale", taille)
+        time.sleep(6)
+    attendre("Écouter")
     ouvrir_la_transcription_du_pc()
     attendre("Fête du quartier")
     capturer("9-venue-du-pc")

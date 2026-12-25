@@ -17,6 +17,7 @@
 
     protected override void OnInitialized()
     {
+        Atelier.Afficher(this);
         Messages.Change += Redessiner;
         Atelier.Appel += Redessiner;
         Atelier.Dit += Dire;
@@ -26,8 +27,9 @@
 
     protected override async Task OnAfterRenderAsync(bool premier)
     {
+        if (!Atelier.Affiche(this)) return;
         if (Atelier.PrendreLeMot() is { } mot) Dire(mot);
-        if (Atelier.PrendreLAdresse() is { } adresse) { await Script.Appeler("toutFermer"); Navigation.NavigateTo(adresse); }
+        if (Atelier.PrendreLAdresse(this) is { } adresse) { await Script.Appeler("toutFermer"); Navigation.NavigateTo(adresse); }
         if (_theme == Atelier.Reglages.Theme) return;
         _theme = Atelier.Reglages.Theme;
         Appareil.SuivreLeTheme(_theme);

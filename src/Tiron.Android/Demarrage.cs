@@ -26,7 +26,14 @@ public static class Demarrage
 
 public sealed class Appli : Application
 {
-    protected override Window CreateWindow(IActivationState? activationState) => new(new PagePrincipale()) { Title = "Tiron" };
+    PagePrincipale? _page;
+
+    // Android a recréé l'écran : MAUI ne ferme pas l'ancienne page web, qui continuerait à se redessiner pour personne.
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        _page?.Fermer();
+        return new(_page = new()) { Title = "Tiron" };
+    }
 }
 
 /// <summary>Une seule page, qui montre les écrans de Tiron.Ecrans.</summary>
@@ -47,6 +54,8 @@ public sealed class PagePrincipale : ContentPage
         Application.Current!.RequestedThemeChanged += (_, _) => Accorder();
         Loaded += (_, _) => Accorder();
     }
+
+    public void Fermer() => _vue.Handler?.DisconnectHandler();
 
     /// <summary>Laisse la place du clavier en bas de la page.</summary>
     public static void Degager(double hauteur)

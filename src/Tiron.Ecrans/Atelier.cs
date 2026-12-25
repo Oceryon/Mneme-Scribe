@@ -91,7 +91,13 @@ public sealed class Atelier
     public IReadOnlyList<Reunion> Reunions { get { lock (_reunions) return [.. _reunions]; } }
     public Reunion? Trouver(string dossier) => Direct is { } d && Path.GetFileName(d.Reunion.Dossier) == dossier && d.EnDirect ? d.Reunion : Reunions.FirstOrDefault(r => Path.GetFileName(r.Dossier) == dossier);
 
-    public Task OuvrirAsync() => _ouverture ??= Task.Run(() =>
+    public Task OuvrirAsync()
+    {
+        // Un partage qui lance Tiron l'appelle en même temps que la page : sans verrou, la liste se chargerait deux fois.
+        lock (_reunions) return _ouverture ??= Task.Run(Ouvrir);
+    }
+
+    void Ouvrir()
     {
         Directory.CreateDirectory(Racine);
         foreach (var d in Directory.EnumerateDirectories(Racine))
@@ -107,7 +113,7 @@ public sealed class Atelier
                 try { d.Delete(true); } catch (IOException) { }
         foreach (var f in Directory.Exists(Recus) ? Directory.EnumerateFiles(Recus) : []) try { File.Delete(f); } catch (IOException) { }
         Change?.Invoke();
-    });
+    }
 
     /// <summary>Où l'appareil copie les fichiers qu'on lui confie. Vidé à chaque ouverture.</summary>
     public string Recus => Path.Combine(_appareil.Cache, "recus");
@@ -462,5 +468,13 @@ public sealed class Atelier
 
     /// <summary>Une adresse à montrer dès qu'un écran est là pour le faire.</summary>
     public void Aller(string adresse) { _adresse = adresse; Appel?.Invoke(); }
-    public string? PrendreLAdresse() => Interlocked.Exchange(ref _adresse, null);
+    public string? PrendreLAdresse(object cadre) => cadre == _cadre ? Interlocked.Exchange(ref _adresse, null) : null;
+
+    object? _cadre;
+    /// <summary>
+    /// La page qui vient de s'ouvrir est désormais la seule à recevoir les adresses et les messages. Android recrée l'écran quand on
+    /// change la taille du texte, par exemple : l'ancienne page, que personne ne voit plus, les prendrait à sa place.
+    /// </summary>
+    public void Afficher(object cadre) => _cadre = cadre;
+    public bool Affiche(object cadre) => cadre == _cadre;
 }
