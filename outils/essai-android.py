@@ -230,7 +230,13 @@ def batterie():
     """Débranché : le texte provisoire s'arrête quand la batterie est basse, et « Écrire plus tard » attend la prise."""
     adb("shell", "dumpsys", "battery", "unplug")
     adb("shell", "dumpsys", "battery", "set", "level", "15")
+    # L'interface d'Android 16 simulé plante parfois en annonçant la batterie basse, et relance l'écran de Tiron :
+    # l'écoute continue, mais la page revient à l'accueil.
+    time.sleep(8)
     toucher("Écouter")
+    attendre("Batterie ménagée", "Revenir à l'écoute", delai=60)
+    if any("Revenir à l'écoute" in t for t, _, _ in ecran()):
+        toucher("Revenir à l'écoute")
     attendre("Batterie ménagée", delai=60)
     capturer("6-batterie-basse")
     toucher("Terminer")
