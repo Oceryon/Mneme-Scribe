@@ -25,7 +25,7 @@ Cent secondes de bruit blanc, de bruit rose et de son pur ne produisent aucun te
 
 ## Vitesse
 
-- Fichier : environ 25 fois plus vite que l'écoute, avec 4 fils.
+- Fichier : 16 à 25 fois plus vite que l'écoute, avec 4 fils. Un dialogue répété pendant 45 minutes a été transcrit en 2 min 47, le PC faisant autre chose en même temps.
 - Direct : le texte provisoire suit la parole, le texte définitif arrive 1 à 2 secondes après la fin d'un passage, pour 17 % du processeur.
 - Mémoire : 1 à 1,4 Go.
 
