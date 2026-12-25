@@ -1,5 +1,13 @@
 # Nouveautés
 
+## 1.6.0 - 25/12/2026
+
+- **Un appel commence** : si tu as activé les propositions, Tiron te propose de transcrire dès qu'un appel s'ouvre dans Teams, Zoom, Webex, Discord, Slack, Signal, WhatsApp ou le navigateur, même s'il n'est pas dans l'agenda. « Ne plus le demander » écarte un logiciel.
+- **L'appel est fini** : Tiron le voit et propose de terminer. Sans réponse, il termine seul au bout d'une minute pour Teams, Zoom et Webex, au lieu d'écouter la pièce. Si l'appel reprend ou si quelqu'un parle encore, il continue.
+- **Consigne du compte rendu** : celle que « Copier pour un compte rendu » place devant le texte se réécrit dans les réglages.
+- **Sous-titres** : le texte s'agrandit ou se réduit, avec deux boutons au survol. La taille et la place de la fenêtre sont retenues.
+- La fenêtre de Tiron se rouvre là où tu l'avais laissée, à la même taille.
+
 ## 1.5.0 - 25/12/2026
 
 - **Annuler** : Ctrl + Z, ou le menu, défait une correction, une voix fusionnée, un passage supprimé ou coupé. Autant de fois qu'il le faut, tant que la transcription reste affichée. Ce qui est corrigé pendant l'écoute s'annule pendant l'écoute.

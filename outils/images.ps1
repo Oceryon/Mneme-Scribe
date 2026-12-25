@@ -18,7 +18,7 @@ foreach ($theme in 'clair', 'sombre') {
         $f = Get-Fenetre $p 'Tiron*'; Start-Sleep 2
         Save-Photo $f "$Sortie\accueil-$theme.png"
         $liste = Find-Element $f 'Transcriptions'
-        Select-Element $liste.FindFirst('Children', [Windows.Automation.Condition]::TrueCondition); Start-Sleep 1
+        Select-Element $liste.FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem)); Start-Sleep 1
         Save-Photo $f "$Sortie\relire-$theme.png"
     }
     finally { $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(8000)) { Stop-Process $p } }

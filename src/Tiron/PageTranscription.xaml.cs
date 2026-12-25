@@ -32,6 +32,9 @@ public partial class PageTranscription : UserControl
     int _redessin, _trouve = -1;
     readonly DispatcherTimer _frappe = new() { Interval = TimeSpan.FromSeconds(1) };
     bool _silenceSignale;
+    readonly FinDAppel _finDAppel = new();
+    FenetreFinDAppel? _demandeDeFin;
+    long _prochainRegard;
     /// <summary>Dix minutes sans un mot : la réunion est sans doute finie, et l'écoute oubliée.</summary>
     const double SilenceSuspect = 600;
 
@@ -202,6 +205,7 @@ public partial class PageTranscription : UserControl
             else if (!_silenceSignale) { _silenceSignale = true; _fenetre.Clignoter(); }
             var limite = Reglages.Actuels.MinutesAvantLaFin * 60;
             if (limite > 0 && silence >= limite) { TerminerSeul(limite / 60); return; }
+            RegarderLAppel(d);
             var avis = d.EnPause ? "En pause : rien n'est écouté."
                 : d.Genre != Genre.Fichier && d.Pret && !d.MicroCoupe && d.Niveau(Voie.Micro) is not null && d.Peripherique(Voie.Micro) is null ? "Aucun micro n'est accessible. Branche-en un, ou vérifie dans les Paramètres de Windows (Confidentialité et sécurité, Microphone) que les applications de bureau y ont droit."
                 : d.SonPerdu ? "Le son n'est plus enregistré : le disque est plein ou débranché. Le texte, lui, continue de s'écrire."
@@ -248,11 +252,30 @@ public partial class PageTranscription : UserControl
 
     static string DureeEnMots(int minutes, string de = "", string d = "") => minutes switch { 60 => d + "une heure", 120 => de + "deux heures", 1 => d + "une minute", _ => $"{de}{minutes} minutes" };
 
-    async void TerminerSeul(int minutes)
+    void TerminerSeul(int minutes) => TerminerSeul($"Tiron a terminé seul, après {DureeEnMots(minutes)} sans un mot.");
+
+    async void TerminerSeul(string pourquoi)
     {
         await TerminerAsync();
-        Offrir($"Tiron a terminé seul, après {DureeEnMots(minutes)} sans un mot.", "D'accord");
+        Offrir(pourquoi, "D'accord");
         _fenetre.Clignoter();
+    }
+
+    /// <summary>Toutes les trois secondes : l'appel que l'on transcrit est-il fini ?</summary>
+    void RegarderLAppel(Enregistreur d)
+    {
+        if (d.Genre is not (Genre.EnLigne or Genre.Ordinateur) || !Reglages.Actuels.TerminerAvecLAppel || Environment.TickCount64 < _prochainRegard) return;
+        _prochainRegard = Environment.TickCount64 + 3000;
+        double silence; lock (Reunion) silence = d.EnPause ? double.MaxValue : ApercuOrdinateur.Text.Length > 0 ? 0 : Reunion.SilenceA(d.Position - d.Attente, Voie.Ordinateur);
+        var fini = _finDAppel.Regarder(Appels.EnCours(), DateTime.Now, silence);
+        // L'appel a repris, ou quelqu'un parle encore : la question tombe.
+        if (fini is null) { _demandeDeFin?.Ranger(); return; }
+        if (_demandeDeFin is not null) return;
+        var f = _demandeDeFin = new(fini.Application, fini.Sur ? 60 : 0);
+        f.Closed += (_, _) => _demandeDeFin = null;
+        f.Continuer += _finDAppel.Ecarter;
+        f.Terminer += () => TerminerSeul(fini.Application == "le navigateur" ? "Terminé : le navigateur n'utilise plus le micro." : $"Terminé avec l'appel {fini.Application}.");
+        f.Show();
     }
 
     void MontrerLaPrecedente()
@@ -407,6 +430,7 @@ public partial class PageTranscription : UserControl
         TerminerTexte.Text = "Dernières phrases…";
         Avis.Visibility = Visibility.Collapsed;
         _sousTitres?.Close();
+        _demandeDeFin?.Ranger();
         try { await d.TerminerAsync(); }
         catch (Exception x) { Emplacements.Noter(x); MessageBox.Show(_fenetre, $"La fin de la transcription a échoué :\n\n{x.Message}", "Tiron", MessageBoxButton.OK, MessageBoxImage.Warning); }
         finally
@@ -741,7 +765,7 @@ public partial class PageTranscription : UserControl
 
     void CopierPourUnCompteRendu()
     {
-        if (Copier(Exports.PourCompteRendu)) Offrir("Copié, avec la consigne de rédiger un compte rendu. Colle-le dans l'assistant de ton choix ; s'il est en ligne, la réunion sort alors de ton PC.", "Compris");
+        if (Copier(r => Exports.PourCompteRendu(r, Reglages.Actuels.Consigne))) Offrir("Copié, avec la consigne de rédiger un compte rendu. Colle-le dans l'assistant de ton choix ; s'il est en ligne, la réunion sort alors de ton PC.", "Compris");
     }
 
     async void Copier(object s, RoutedEventArgs e)

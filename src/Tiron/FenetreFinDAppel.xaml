@@ -1,0 +1,11 @@
+<Window x:Class="Tiron.Appli.FenetreFinDAppel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="L'appel semble fini" Width="420" SizeToContent="Height" ResizeMode="NoResize" Topmost="True" ShowActivated="False" ShowInTaskbar="False" WindowStartupLocation="Manual">
+    <StackPanel Margin="22,14,22,20">
+        <TextBlock x:Name="Constat" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="Suite" Style="{StaticResource Discret}" TextWrapping="Wrap" Margin="0,6,0,14" />
+        <StackPanel Orientation="Horizontal">
+            <Button Content="Terminer" Style="{DynamicResource AccentButtonStyle}" Padding="16,7" Margin="0,0,8,0" Click="Oui" />
+            <Button Content="Continuer d'écouter" Padding="14,7" Click="Non" />
+        </StackPanel>
+    </StackPanel>
+</Window>

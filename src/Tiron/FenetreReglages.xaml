@@ -31,11 +31,16 @@
 
                 <CheckBox x:Name="Proposer" Content="Me proposer de transcrire quand une réunion commence" />
                 <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="28,0,0,4" Text="Tiron reste alors près de l'horloge quand tu fermes sa fenêtre. Il n'écoute rien tant que tu n'as pas accepté." />
+                <CheckBox x:Name="SurAppel" Margin="28,0,0,0" Content="Aussi quand un appel commence, même absent de l'agenda" IsEnabled="{Binding IsChecked, ElementName=Proposer}" />
+                <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="56,0,0,4" Text="Teams, Zoom, Webex, Discord, Slack, Signal, WhatsApp ou le navigateur. Windows note quel logiciel se sert du micro, Tiron ne lit que cela." />
+                <CheckBox x:Name="Redemander" Margin="56,0,0,4" Visibility="Collapsed" />
                 <CheckBox x:Name="AvecWindows" Margin="28,0,0,20" Content="L'ouvrir avec Windows, sans sa fenêtre" IsEnabled="{Binding IsChecked, ElementName=Proposer}" />
 
                 <TextBlock Text="Écoute" FontWeight="SemiBold" />
                 <CheckBox x:Name="Echo" Margin="0,4,0,0" Content="Retirer de mon micro ce que jouent les haut-parleurs" />
                 <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="28,0,0,10" Text="Ne sert que sans casque. Windows peut alors baisser le son des autres applications." />
+                <CheckBox x:Name="AvecLAppel" Content="Me proposer de terminer quand l'appel est fini" />
+                <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="28,0,0,10" Text="Sans réponse, Tiron termine seul au bout d'une minute pour Teams, Zoom et Webex. Pour les autres, il attend ta réponse." />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,2"><TextBlock Text="Terminer seul" Width="130" VerticalAlignment="Center" />
                     <ComboBox x:Name="Fin" Width="200" AutomationProperties.Name="Terminer seul après un silence"><ComboBoxItem Tag="60" Content="Après une heure" /><ComboBoxItem Tag="30" Content="Après 30 minutes" /><ComboBoxItem Tag="120" Content="Après deux heures" /><ComboBoxItem Tag="0" Content="Jamais" /></ComboBox></StackPanel>
                 <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,2,0,20" Text="Si personne n'a dit un mot de tout ce temps : l'écoute a sans doute été oubliée." />
@@ -46,6 +51,11 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,20"><TextBlock Text="Taille du texte" Width="130" VerticalAlignment="Center" />
                     <Slider x:Name="Taille" Width="200" Minimum="12" Maximum="28" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Taille du texte" />
                     <TextBlock Text="{Binding Value, ElementName=Taille}" Margin="12,0,0,0" VerticalAlignment="Center" /></StackPanel>
+
+                <TextBlock Text="Consigne du compte rendu" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Discret}" Margin="0,4,0,6" Text="Placée devant la transcription par « Copier pour un compte rendu ». Adapte-la à la forme que tu veux." />
+                <TextBox x:Name="Consigne" AcceptsReturn="True" TextWrapping="Wrap" Height="150" MaxLength="8000" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Consigne du compte rendu" />
+                <Button Content="Revenir à celle d'origine" Padding="14,6" Margin="0,8,0,20" Click="ConsigneDOrigine" />
 
                 <TextBlock Text="Dossier des transcriptions" FontWeight="SemiBold" />
                 <DockPanel Margin="0,6,0,20"><Button DockPanel.Dock="Right" Content="Changer…" Padding="14,6" Margin="8,0,0,0" Click="ChangerLeDossier" /><TextBox x:Name="Dossier" IsReadOnly="True" AutomationProperties.Name="Dossier des transcriptions" /></DockPanel>

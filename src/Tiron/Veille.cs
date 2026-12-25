@@ -7,7 +7,7 @@ using Forms = System.Windows.Forms;
 namespace Tiron.Appli;
 
 /// <summary>
-/// Près de l'horloge, quand la personne l'a demandé : regarde l'agenda, et propose de transcrire la réunion qui commence.
+/// Près de l'horloge, quand la personne l'a demandé : regarde l'agenda et les logiciels de réunion, et propose de transcrire ce qui commence.
 /// N'écoute rien et ne démarre rien d'elle-même.
 /// </summary>
 sealed class Veille : IDisposable
@@ -15,6 +15,8 @@ sealed class Veille : IDisposable
     readonly FenetrePrincipale _fenetre;
     readonly Forms.NotifyIcon _icone;
     readonly DispatcherTimer _horloge = new() { Interval = TimeSpan.FromSeconds(30) };
+    readonly DispatcherTimer _appels = new() { Interval = TimeSpan.FromSeconds(5) };
+    readonly DebutDAppel _debut = new();
     readonly HashSet<(string, DateTime)> _proposees = [];
     FenetreProposition? _proposition;
 
@@ -29,6 +31,8 @@ sealed class Veille : IDisposable
         _icone.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) ((App)Application.Current).Montrer(); };
         _horloge.Tick += async (_, _) => await RegarderAsync();
         _horloge.Start();
+        _appels.Tick += async (_, _) => await RegarderLesAppelsAsync();
+        _appels.Start();
         _ = RegarderAsync();
     }
 
@@ -48,8 +52,27 @@ sealed class Veille : IDisposable
         // L'agenda a pris du temps à lire : la personne a pu lancer la transcription elle-même.
         if (_fenetre.Occupe || _proposition is not null || !_horloge.IsEnabled) return;
         if (RendezVous.AProposer(lecture.Reunions, DateTime.Now) is not { } r || !_proposees.Add((r.Titre, r.Debut))) return;
-        _proposition = new(r);
+        Proposer(r, null);
+    }
+
+    /// <summary>Un appel commence, prévu dans l'agenda ou non.</summary>
+    async Task RegarderLesAppelsAsync()
+    {
+        var reglages = Reglages.Actuels;
+        if (_debut.Regarder(Appels.EnCours(), DateTime.Now, _fenetre.Occupe) is not { } appel) return;
+        if (!reglages.ProposerSurAppel || reglages.AppelsEcartes.Contains(appel.Application) || _proposition is not null || !Emplacements.Modeles.Prets) return;
+        var r = RendezVous.EnCours((await Agendas.LireAsync(DateTime.Today)).Reunions, DateTime.Now);
+        if (_fenetre.Occupe || _proposition is not null || !_appels.IsEnabled) return;
+        // Déjà proposée à l'heure prévue : la réponse a été donnée.
+        if (r is not null && !_proposees.Add((r.Titre, r.Debut))) return;
+        Proposer(r, appel);
+    }
+
+    void Proposer(RendezVous? r, Appel? appel)
+    {
+        _proposition = new(r, appel);
         _proposition.Closed += (_, _) => _proposition = null;
+        _proposition.Ecartee += () => { Reglages.Actuels.AppelsEcartes.Add(appel!.Application); Reglages.Actuels.Enregistrer(); };
         _proposition.Acceptee += async genre =>
         {
             ((App)Application.Current).Montrer();
@@ -60,7 +83,7 @@ sealed class Veille : IDisposable
 
     public void Dispose()
     {
-        _horloge.Stop();
+        _horloge.Stop(); _appels.Stop();
         _proposition?.Close();
         _icone.Visible = false;
         _icone.Dispose();

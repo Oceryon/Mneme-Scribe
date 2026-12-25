@@ -87,6 +87,16 @@ sealed class Reglages
     public int JoursDuSon { get; set; }
     /// <summary>Une écoute oubliée se termine seule après ce nombre de minutes sans un mot ; 0 pour ne jamais le faire.</summary>
     public int MinutesAvantLaFin { get; set; } = 60;
+    /// <summary>Proposer aussi quand un logiciel de réunion ouvre le micro, sauf pour ceux que la personne a écartés.</summary>
+    public bool ProposerSurAppel { get; set; } = true;
+    public List<string> AppelsEcartes { get; set; } = [];
+    public bool TerminerAvecLAppel { get; set; } = true;
+    /// <summary>La consigne mise devant le texte copié pour un compte rendu ; null pour celle d'origine.</summary>
+    public string? Consigne { get; set; }
+    /// <summary>Place des fenêtres : gauche, haut, largeur, hauteur, et 1 si elle remplit l'écran.</summary>
+    public double[]? Fenetre { get; set; }
+    public double[]? SousTitres { get; set; }
+    public double TailleDesSousTitres { get; set; } = 25;
     public bool LireOutlook { get; set; } = true;
     /// <summary>Adresses des agendas en ligne, chiffrées pour ce compte Windows : qui en a une peut lire l'agenda.</summary>
     public string? AgendasProteges { get; set; }

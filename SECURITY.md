@@ -22,7 +22,7 @@ Il n'y a ni compte, ni statistiques d'usage, ni rapport d'erreur automatique.
 
 L'agenda d'Outlook classique est lu dans l'application ouverte, sans mot de passe ni connexion ; cela se coupe dans les réglages. L'adresse d'un agenda en ligne ouvre cet agenda à qui la connaît : elle est chiffrée pour ton compte Windows, et n'apparaît jamais dans le journal des erreurs.
 
-Près de l'horloge, Tiron ne fait que regarder l'heure des réunions de l'agenda. Le micro et le son du PC restent fermés jusqu'à ce que tu lances une transcription. L'ouverture avec Windows est une ligne du registre de ton compte, retirée avec l'option ou à la désinstallation.
+Près de l'horloge, Tiron ne fait que regarder l'heure des réunions de l'agenda et si un logiciel de réunion se sert du micro. Pour cela, il lit la liste que Windows tient lui-même (Paramètres, Confidentialité et sécurité, Microphone), et rien dans ces logiciels : ni qui appelle, ni ce qui se dit. La même liste lui sert, pendant une transcription, à voir que l'appel est fini. Rien n'en est gardé, et les deux se désactivent dans les réglages. Le micro et le son du PC restent fermés jusqu'à ce que tu lances une transcription. L'ouverture avec Windows est une ligne du registre de ton compte, retirée avec l'option ou à la désinstallation.
 
 Le bouton du micro, pendant une réunion en ligne, remplace par du silence ce que le micro entend : rien n'en est transcrit ni enregistré. Windows peut continuer d'afficher que le micro sert.
 

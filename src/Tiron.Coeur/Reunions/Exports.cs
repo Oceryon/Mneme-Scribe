@@ -23,7 +23,8 @@ public static class Exports
         return tours.Select((t, i) => (t.Nom, t.Debut, t.Texte, marques.Contains(i) ? "★ " : ""));
     }
 
-    const string Consigne = """
+    /// <summary>La consigne d'origine ; chacun peut la remplacer par la sienne.</summary>
+    public const string Consigne = """
         Voici la transcription automatique d'une réunion. Rédiges-en le compte rendu, en français :
         1. l'essentiel, en trois phrases au plus ;
         2. les décisions prises ;
@@ -34,7 +35,7 @@ public static class Exports
         """;
 
     /// <summary>Le texte précédé d'une consigne, à coller dans l'assistant de son choix.</summary>
-    public static string PourCompteRendu(Reunion r) => Consigne.ReplaceLineEndings("\r\n") + "\r\n" + Texte(r);
+    public static string PourCompteRendu(Reunion r, string? consigne = null) => (string.IsNullOrWhiteSpace(consigne) ? Consigne : consigne).Trim().ReplaceLineEndings("\r\n") + "\r\n\r\n" + Texte(r);
 
     static string SousTitre(Reunion r) =>
         $"{r.Date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", CultureInfo.GetCultureInfo("fr-FR"))}, {Reunion.Heure(r.Duree)}";

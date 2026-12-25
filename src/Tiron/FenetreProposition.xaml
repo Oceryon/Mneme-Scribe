@@ -5,9 +5,10 @@
         <TextBlock x:Name="Detail" Style="{StaticResource Discret}" Margin="0,4,0,0" />
         <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,8,0,14" Text="La transcrire ? Rien n'est écouté pour l'instant. Pense à prévenir les autres." />
         <StackPanel Orientation="Horizontal">
-            <Button Content="Réunion en ligne" Style="{DynamicResource AccentButtonStyle}" Padding="14,7" Margin="0,0,8,0" Click="EnLigne" />
-            <Button Content="Dans la pièce" Padding="14,7" Margin="0,0,8,0" Click="SurPlace" />
+            <Button x:Name="BoutonEnLigne" Content="Réunion en ligne" Style="{DynamicResource AccentButtonStyle}" Padding="14,7" Margin="0,0,8,0" Click="EnLigne" />
+            <Button x:Name="BoutonSurPlace" Content="Dans la pièce" Padding="14,7" Margin="0,0,8,0" Click="SurPlace" />
             <Button Content="Non merci" Padding="14,7" IsCancel="True" Click="Non" />
         </StackPanel>
+        <Button x:Name="BoutonJamais" Style="{StaticResource BoutonNu}" Visibility="Collapsed" HorizontalAlignment="Left" Padding="6,4" Margin="-6,10,0,-6" Click="Jamais"><TextBlock x:Name="JamaisTexte" Style="{StaticResource Discret}" FontSize="12" /></Button>
     </StackPanel>
 </Window>

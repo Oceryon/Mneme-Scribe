@@ -70,6 +70,7 @@ public partial class FenetrePrincipale : Window
     public FenetrePrincipale(string? fichier)
     {
         InitializeComponent();
+        Places.Poser(this, Reglages.Actuels.Fenetre);
         _accueil = new(this);
         Page.Content = _accueil;
         _frappe.Tick += (_, _) => { _frappe.Stop(); Filtrer(); };
@@ -314,6 +315,8 @@ public partial class FenetrePrincipale : Window
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
+        // Jamais montrée, elle n'a pas de place à retenir.
+        if (IsVisible && Places.Lire(this) is var place && !place.AsSpan().SequenceEqual(Reglages.Actuels.Fenetre)) { Reglages.Actuels.Fenetre = place; Reglages.Actuels.Enregistrer(); }
         if (_direct is null)
         {
             (Page.Content as PageTranscription)?.Quitter();

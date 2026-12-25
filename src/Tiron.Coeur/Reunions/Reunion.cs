@@ -172,7 +172,8 @@ public sealed class Reunion
     }
 
     /// <summary>Secondes écoulées depuis la dernière parole.</summary>
-    public double SilenceA(double position) => position - (Repliques.Count > 0 ? Repliques.Max(r => r.Fin) : 0);
+    /// <param name="voie">Ne compter que ce qui est venu par là ; null pour tout.</param>
+    public double SilenceA(double position, Voie? voie = null) => position - Repliques.Where(r => voie is null || r.Voie == voie).Select(r => r.Fin).DefaultIfEmpty().Max();
 
     /// <summary>Le texte, réplique après réplique, en réunissant ce qu'une même personne dit à la suite.</summary>
     public IEnumerable<(string Nom, double Debut, string Texte)> Tours()

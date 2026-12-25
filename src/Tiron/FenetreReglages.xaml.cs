@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using Tiron.Reunions;
 
 namespace Tiron.Appli;
 
@@ -17,6 +18,8 @@ public partial class FenetreReglages : Window
         OutlookTexte.Text = LireOutlook.IsEnabled ? "Sur ce PC, sans connexion. Le nouvel Outlook ne le permet pas : donne plutôt son adresse ci-dessous."
             : "Outlook classique n'est pas installé ici. Pour le nouvel Outlook, donne son adresse ci-dessous.";
         (Proposer.IsChecked, AvecWindows.IsChecked) = (r.Proposer, Veille.AvecWindows);
+        (SurAppel.IsChecked, AvecLAppel.IsChecked, Consigne.Text) = (r.ProposerSurAppel, r.TerminerAvecLAppel, (r.Consigne ?? Exports.Consigne).Trim().ReplaceLineEndings("\r\n"));
+        if (r.AppelsEcartes.Count > 0) (Redemander.Content, Redemander.Visibility) = ($"Me redemander pour {string.Join(", ", r.AppelsEcartes)}", Visibility.Visible);
         Jours.SelectedItem = Jours.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == $"{r.JoursDuSon}") ?? Jours.Items[0];
         Fin.SelectedItem = Fin.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == $"{r.MinutesAvantLaFin}") ?? Fin.Items[0];
         Theme.SelectedItem = Theme.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == r.Theme) ?? Theme.Items[0];
@@ -34,6 +37,8 @@ public partial class FenetreReglages : Window
         BoutonVerifier.IsEnabled = true;
     }
 
+    void ConsigneDOrigine(object s, RoutedEventArgs e) => Consigne.Text = Exports.Consigne.Trim().ReplaceLineEndings("\r\n");
+
     void ChangerLeDossier(object s, RoutedEventArgs e)
     {
         var d = new OpenFolderDialog { Title = "Où ranger les transcriptions ?", InitialDirectory = Dossier.Text };
@@ -48,6 +53,11 @@ public partial class FenetreReglages : Window
             && MessageBox.Show(this, $"{(vieux == 1 ? "Un enregistrement a" : $"{vieux} enregistrements ont")} déjà dépassé ce délai. Le son ira tout de suite à la Corbeille, le texte restera. Continuer ?", Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         (r.JoursDuSon, r.Proposer) = (jours, Proposer.IsChecked == true);
         r.MinutesAvantLaFin = int.Parse((string)((ComboBoxItem)Fin.SelectedItem).Tag);
+        (r.ProposerSurAppel, r.TerminerAvecLAppel) = (SurAppel.IsChecked == true, AvecLAppel.IsChecked == true);
+        if (Redemander.IsChecked == true) r.AppelsEcartes.Clear();
+        // Celle d'origine n'est pas recopiée : elle suivra les versions de Tiron.
+        var consigne = Consigne.Text.ReplaceLineEndings("\n").Trim();
+        r.Consigne = consigne.Length == 0 || consigne == Exports.Consigne.ReplaceLineEndings("\n").Trim() ? null : consigne;
         var avecWindows = r.Proposer && AvecWindows.IsChecked == true;
         if (avecWindows != Veille.AvecWindows)
             try { Veille.AvecWindows = avecWindows; }
