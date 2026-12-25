@@ -41,6 +41,7 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnResume()
     {
         base.OnResume();
+        _ = Demarrage.Service<Atelier>().ChercherUneVersionAsync(false);
         if (!EcouterEnArrivant) return;
         EcouterEnArrivant = false;
         var atelier = Demarrage.Service<Atelier>();

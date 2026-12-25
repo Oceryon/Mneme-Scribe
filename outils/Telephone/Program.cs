@@ -63,7 +63,7 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
 
     public string Donnees => donnees;
     public string Cache => Path.Combine(donnees, "cache");
-    public string Version => "2.0.0";
+    public string Version => Environment.GetEnvironmentVariable("TIRON_VERSION") ?? "2.0.1";
     public double Memoire { get; private set; } = 8;
     public bool DonneesMobiles { get; private set; }
     public ILecteur Lecteur => this;

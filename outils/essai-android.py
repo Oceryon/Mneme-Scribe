@@ -264,8 +264,7 @@ def par_un_partage():
 
 
 def venue_du_pc():
-    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", media("recue.tiron"), "-t", "application/octet-stream",
-        "--grant-read-uri-permission", "-n", activite())
+    ouvrir_la_transcription_du_pc()
     attendre("Fête du quartier")
     capturer("9-venue-du-pc")
     dire("Une transcription venue du PC s'ouvre")
@@ -283,6 +282,26 @@ def venue_du_pc():
     retour()
     lancer()
     dire("Le partage vers le PC propose le fichier à Android")
+
+
+def mise_a_jour():
+    """La version publiée, une transcription dedans, puis celle-ci par-dessus."""
+    adb("install", "-r", precedente)
+    lancer()
+    attendre("Une seule chose avant de commencer", delai=90)
+    ouvrir_la_transcription_du_pc()
+    attendre("Fête du quartier", delai=60)
+    adb("install", "-r", apk)
+    lancer()
+    attendre("Fête du quartier", delai=90)
+    capturer("0-mise-a-jour")
+    dire("Posée par-dessus la version publiée, l'appli retrouve ses transcriptions")
+    adb("uninstall", APPLI)
+
+
+def ouvrir_la_transcription_du_pc():
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", media("recue.tiron"), "-t", "application/octet-stream",
+        "--grant-read-uri-permission", "-n", activite())
 
 
 def arret_brutal():
@@ -344,6 +363,8 @@ try:
                     raise
                 time.sleep(3)
     adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
+    if precedente:
+        mise_a_jour()
     premiere_fois()
     ecouter()
     message_vocal(par_le_selecteur)

@@ -93,6 +93,7 @@ jobs:
         run: |
           command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; }
           python3 -m pip install -q --break-system-packages uiautomator2==3.4.1 adbutils==2.9.4 grpcio-tools==1.81.2
+          curl -sfL --retry 3 -o precedente.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Tiron.apk"
           mkdir sons
           ffmpeg -v error -i tests/Tiron.Tests/extraits/phrase1.flac -c:a libopus -b:a 24k sons/vocal.ogg
           ffmpeg -v error -i tests/Tiron.Tests/extraits/phrase1.flac -ar 16000 -ac 1 sons/phrase.wav
@@ -114,7 +115,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -grpc 8554
           # « adb root » relance le lien avec le téléphone ; le lecteur d'écran se reconnecte seul.
-          script: python3 outils/essai-android.py Tiron.apk captures sons
+          script: python3 outils/essai-android.py Tiron.apk captures sons precedente.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

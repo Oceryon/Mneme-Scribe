@@ -15,7 +15,6 @@ public sealed class Reglages
     /// <summary>auto, clair ou sombre.</summary>
     public string Theme { get; set; } = "auto";
     public bool ChercherLesVersions { get; set; } = true;
-    public DateTime DerniereRecherche { get; set; }
     public bool Prevenu { get; set; }
 
     public static Reglages Lire(string chemin)

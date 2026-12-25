@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 2.0.1 - 25/12/2026
+
+- **Android** : une nouvelle version s'annonce à chaque ouverture et au retour dans Tiron. La 2.0.0 ne regardait qu'une fois par jour, et pouvait donc en taire une sortie entre-temps. Pour passer de la 2.0.0 à celle-ci, télécharge l'APK à nouveau.
+
 ## 2.0.0 - 25/12/2026
 
 **Tiron arrive sur Android.** [Télécharger l'application](https://github.com/Oceryon/Tiron/releases/latest/download/Tiron.apk) (Android 8 ou plus, 6 Go de mémoire conseillés).

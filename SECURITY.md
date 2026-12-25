@@ -5,7 +5,7 @@
 Ni le son, ni le texte, ni les noms. L'application ne se connecte d'elle-même qu'à GitHub, pour deux choses :
 
 - au premier lancement, ou quand tu le demandes sur le téléphone, télécharger les modèles (700 Mo), dont l'empreinte est vérifiée ;
-- au démarrage, regarder s'il existe une nouvelle version. Cela se coupe dans les réglages.
+- au démarrage, et sur Android en revenant dans l'application, regarder s'il existe une nouvelle version. Cela se coupe dans les réglages.
 
 Si tu lui donnes l'adresse d'un agenda en ligne, elle le demande aussi à cette adresse, toutes les cinq minutes environ tant que l'accueil est affiché ou que Tiron reste près de l'horloge, et n'y envoie rien d'autre que la demande.
 

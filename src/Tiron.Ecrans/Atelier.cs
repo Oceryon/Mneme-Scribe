@@ -357,23 +357,30 @@ public sealed class Atelier
 
     sealed record Publication([property: JsonPropertyName("tag_name")] string Etiquette);
 
-    /// <summary>Regarde s'il existe une version plus récente, une fois par jour au plus si on ne le demande pas.</summary>
+    // En mémoire seulement : retenue d'un lancement à l'autre, elle cacherait une version sortie depuis.
+    DateTime _derniereRecherche;
+
+    /// <summary>Regarde s'il existe une version plus récente : à l'ouverture, au retour dans Tiron (dix minutes de répit), ou quand on le demande.</summary>
     /// <returns>Ce qu'il faut en dire.</returns>
     public async Task<string> ChercherUneVersionAsync(bool demandee)
     {
-        if (!demandee && (!Reglages.ChercherLesVersions || DateTime.UtcNow - Reglages.DerniereRecherche < TimeSpan.FromDays(1))) return "";
+        if (!demandee && (!Reglages.ChercherLesVersions || DateTime.UtcNow - _derniereRecherche < TimeSpan.FromMinutes(10))) return "";
+        _derniereRecherche = DateTime.UtcNow;
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Tiron");
             var p = await client.GetFromJsonAsync<Publication>("https://api.github.com/repos/Oceryon/Tiron/releases/latest");
-            Reglages.DerniereRecherche = DateTime.UtcNow;
-            Reglages.Enregistrer();
             NouvelleVersion = p is not null && Version.TryParse(p.Etiquette.TrimStart('v'), out var v) && Version.TryParse(_appareil.Version, out var la) && v > la ? v.ToString() : null;
             Change?.Invoke();
             return NouvelleVersion is null ? "Tu as la dernière version." : $"Tiron {NouvelleVersion} est disponible.";
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or IOException) { return "GitHub ne répond pas. Réessaie plus tard."; }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or IOException)
+        {
+            // Un échec n'est pas une recherche.
+            _derniereRecherche = default;
+            return "GitHub ne répond pas. Réessaie plus tard.";
+        }
     }
 
     // ---- Ce qui vient de l'extérieur ----
