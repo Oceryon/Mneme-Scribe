@@ -14,7 +14,7 @@ static class Emplacements
     public static string Donnees { get; } = Essai ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Oceryon", "Tiron"); // Pas « Tiron » seul : c'est le dossier de l'installateur, effacé à la désinstallation.
     public static string Reunions { get; } = Essai is null ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Tiron") : Path.Combine(Essai, "reunions");
     public static string Journal => Path.Combine(Donnees, "erreurs.log");
-    public static Modeles Modeles { get; } = new(Path.Combine(Donnees, "modeles"));
+    public static Modeles Modeles { get; } = new(Essai is not null && Environment.GetEnvironmentVariable("TIRON_MODELES") is { Length: > 0 } m ? m : Path.Combine(Donnees, "modeles"));
 
     /// <summary>Tiron s'est appelé Mnémé Scribe : au premier lancement, ce que l'ancien nom avait rangé change de dossier.</summary>
     public static void ReprendreMneme()

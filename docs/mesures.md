@@ -33,6 +33,19 @@ Seul un mot déjà écrit avec une majuscule, en pleine phrase et de même prono
 - Direct : le texte provisoire suit la parole, le texte définitif arrive 1 à 2 secondes après la fin d'un passage, pour 17 % du processeur.
 - Mémoire : 1 à 1,4 Go.
 
+## Batterie du téléphone
+
+La batterie d'un téléphone n'a pas été mesurée. Ce qui l'a été, le 25/12/2026, c'est le temps de processeur d'une écoute de 49 secondes avec les réglages du téléphone, mais sur le PC (`Banc economie`). Il dit combien de travail est épargné, pas combien d'heures sont gagnées : l'écran, le micro et la radio consomment aussi.
+
+| Écoute | Cœurs | Processeur, par seconde de son |
+|---|---|---|
+| Jusqu'à la 2.0.1, écran allumé ou éteint | 4 | 1,68 s |
+| Écran allumé | 2 | 0,70 s |
+| **Écran éteint, ou batterie basse** | 2 | **0,20 s** |
+| « Écrire plus tard », pendant l'écoute | - | moins de 0,01 s |
+
+Le texte définitif est le même, au caractère près, dans les trois premiers cas. Seul le texte provisoire disparaît, et il ne sert qu'à qui regarde. Sur deux cœurs au lieu de quatre, un fichier demande 38 % de travail en moins et un tiers de temps en plus.
+
 ## Distinguer les voix
 
 Sur 18 lecteurs de [Multilingual LibriSpeech](https://www.openslr.org/94/), mêlés en conversations de 2 à 5 personnes. Au seuil de ressemblance retenu (0,40), **97,4 %** du temps de parole est attribué à la bonne personne en direct, et **99,7 %** après la reprise faite à la fin.

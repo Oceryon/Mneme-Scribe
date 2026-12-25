@@ -13,7 +13,9 @@ public sealed record Reglage(
     /// <summary>Chaque terme mal entendu, et ce qu'il faut écrire à la place.</summary>
     IReadOnlyList<(string Entendu, string Ecrit)>? Corrections = null,
     /// <summary>Repos après chaque aperçu, en multiple du temps qu'il a pris : 1 occupe la moitié du temps, 3 le quart et ménage une batterie.</summary>
-    double Repos = 1);
+    double Repos = 1,
+    /// <summary>Cœurs du processeur à faire travailler ensemble ; 0 pour laisser Tiron choisir.</summary>
+    int Fils = 0);
 
 /// <summary>
 /// Transcrit un ou deux flux en même temps. Deux fils : l'un écoute (découpage en passages, enregistrement), l'autre écrit.
@@ -88,7 +90,7 @@ public sealed class Session : IDisposable
     {
         (Reunion, _reglage, _apercus) = (reunion, reglage, apercus);
         _corrections = new(reglage.Corrections ?? []);
-        _lecture = new(modeles);
+        _lecture = new(modeles, reglage.Fils);
         _empreintes = new(modeles);
         foreach (var v in voies) _pistes[v] = new(v, new(modeles));
         // Une voie par canal : micro à gauche, ordinateur à droite.
@@ -99,7 +101,14 @@ public sealed class Session : IDisposable
         _ecoute.Start(); _ecriture.Start();
     }
 
-    readonly bool _apercus;
+    volatile bool _apercus;
+
+    /// <summary>Montrer ce qui est en train de se dire. Inutile et coûteux quand personne ne regarde ; le texte définitif n'en dépend pas.</summary>
+    public bool Apercus
+    {
+        get => _apercus;
+        set { _apercus = value; if (!value) lock (_signal) foreach (var p in _pistes.Values) p.Apercu = null; }
+    }
 
     void Garder(Action travail)
     {
@@ -133,8 +142,7 @@ public sealed class Session : IDisposable
         {
             Enregistrer(piste, son);
             foreach (var p in piste.Decoupeur.Ajouter(son)) Finir(piste, p);
-            if (!_apercus) continue;
-            lock (_signal)
+            if (_apercus) lock (_signal)
             {
                 // L'aperçu précédent n'est recopié que s'il a été pris : sinon on copierait le même son dix fois par seconde.
                 if (piste.Apercu is null && _finis.Count == 0 && piste.Decoupeur.EnCours is { Son.Length: > Hz * 12 / 10 } a) { piste.Apercu = a; Monitor.PulseAll(_signal); }

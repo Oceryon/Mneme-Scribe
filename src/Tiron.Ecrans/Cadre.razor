@@ -20,7 +20,7 @@
         Messages.Change += Redessiner;
         Atelier.Appel += Redessiner;
         Atelier.Dit += Dire;
-        _ = Atelier.OuvrirAsync();
+        _ = Atelier.EcrireCeQuiAttendAsync();
         _ = Atelier.ChercherUneVersionAsync(false);
     }
 

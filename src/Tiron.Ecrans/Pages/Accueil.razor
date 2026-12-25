@@ -41,6 +41,11 @@
         </a>
     }
 
+    @if (Atelier.Direct is null && Atelier.Modeles.Prets && Atelier.Reunions.Count(r => r.ResteAEcrire) is > 0 and var attendent)
+    {
+        <button type="button" class="carte ligne" @onclick="Atelier.EcrireMaintenantAsync"><Icone Nom="note" /><span><b>@(attendent == 1 ? "Un enregistrement à écrire" : $"{attendent} enregistrements à écrire")</b><small>Branche le téléphone, Tiron s'y mettra seul. Ou appuie ici pour l'écrire sur la batterie.</small></span></button>
+    }
+
     @if (Atelier.Reunions.Count > 0)
     {
         <label class="recherche"><Icone Nom="chercher" /><Champ Genre="search" Nom="Chercher" Invite="Chercher un mot, un nom" Texte="@_cherche" SurTexte="t => _cherche = t" /></label>
@@ -50,7 +55,7 @@
             <ul class="liste">
                 @foreach (var (r, extrait) in groupe)
                 {
-                    <li @key="r.Dossier"><a href="@Adresse(r)"><b>@r.Titre</b><small>@Gens.Quand(r.Date) · @Gens.Longueur(r.Duree)@(r.Locuteurs.Count > 1 ? $" · {r.Locuteurs.Count} personnes" : "")</small>@if (extrait is not null) {<q>@extrait</q>}</a></li>
+                    <li @key="r.Dossier"><a href="@Adresse(r)"><b>@r.Titre</b><small>@Gens.Quand(r.Date) · @Gens.Longueur(r.Duree)@(r.ResteAEcrire ? " · à écrire" : r.Locuteurs.Count > 1 ? $" · {r.Locuteurs.Count} personnes" : "")</small>@if (extrait is not null) {<q>@extrait</q>}</a></li>
                 }
             </ul>
         }

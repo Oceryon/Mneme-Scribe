@@ -19,6 +19,20 @@ internal sealed class Telephone : IAppareil
     public double Memoire { get; } = LireLaMemoire();
     public bool DonneesMobiles => (C.GetSystemService(Context.ConnectivityService) as ConnectivityManager)?.IsActiveNetworkMetered == true;
 
+    // Android redit à qui la demande sa dernière mesure de la batterie, sans la réveiller.
+    static Intent? Batterie => C.RegisterReceiver(null, new IntentFilter(Intent.ActionBatteryChanged));
+    public bool Branche => Batterie?.GetIntExtra(global::Android.OS.BatteryManager.ExtraPlugged, 0) > 0;
+    public bool BatterieFaible
+    {
+        get
+        {
+            if ((C.GetSystemService(Context.PowerService) as global::Android.OS.PowerManager)?.IsPowerSaveMode == true) return true;
+            if (Batterie is not { } b || b.GetIntExtra(global::Android.OS.BatteryManager.ExtraPlugged, 0) > 0) return false;
+            var (niveau, plein) = (b.GetIntExtra(global::Android.OS.BatteryManager.ExtraLevel, -1), b.GetIntExtra(global::Android.OS.BatteryManager.ExtraScale, 0));
+            return niveau >= 0 && plein > 0 && niveau * 100 / plein <= 20;
+        }
+    }
+
     static double LireLaMemoire()
     {
         var m = new ActivityManager.MemoryInfo();
@@ -36,6 +50,12 @@ internal sealed class Telephone : IAppareil
 
     public void Ecouter(Action<float[]> son, Action<bool> muet) => _micro.Ouvrir(son, muet);
     public void Taire() => _micro.Fermer();
+    public void Espacer(bool oui)
+    {
+        _micro.Espace = oui;
+        // Lu par l'essai Android : rien à l'écran ne dit que Tiron se ménage, puisqu'on ne le regarde pas.
+        global::Android.Util.Log.Info("Tiron", oui ? "Personne ne regarde" : "On regarde");
+    }
     public void Veiller(Travail? travail) => Veille.Dire(C, travail);
 
     public async Task<IReadOnlyList<Recu>> Choisir()

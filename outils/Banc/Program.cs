@@ -1,6 +1,7 @@
 // Banc de mesure des modèles, sur le corpus FLEURS français (CC BY 4.0) : taux d'erreur par mot et vitesse.
 //         Banc fichier <dossier des modèles> <fichier audio> : la transcription complète, comme dans l'application
 //         Banc direct <dossier des modèles> <fichier audio> <sortie audio> : captation en direct de cette sortie
+//         Banc economie <dossier des modèles> <fichier audio> <regarde|cache|plus-tard|fichier> [cœurs] : le travail du processeur pendant une écoute de téléphone
 //         Banc voix <dossier contenant voix.onnx> <dossier d'extraits « personne_numéro.wav »>
 //         Banc modeles <dossier> : télécharge les modèles avec le code de l'application, et les vérifie
 //         Banc agenda [adresse .ics, ou nombre de jours en arrière] : ce que l'application lit dans Outlook ouvert, ou à cette adresse, sans montrer les contenus
@@ -16,6 +17,7 @@ if (args[0] == "modeles") return await Suite.Modeles(args[1]);
 if (args[0] == "agenda") return await Suite.Agenda(args.ElementAtOrDefault(1));
 if (args[0] == "fichier") return Suite.Fichier(args[1], args[2]);
 if (args[0] == "direct") return Suite.Direct(args[1], args[2], args[3]);
+if (args[0] == "economie") return Suite.Economie(args[1], args[2], args[3], args.Length > 4 ? int.Parse(args[4]) : 0);
 if (args[0] == "voix") return Suite.Voix(args[1], args[2]);
 var (genre, modele, tsv, wavs) = (args[1], args[2], args[3], args[4]);
 var nombre = args.Length > 5 ? int.Parse(args[5]) : 150;

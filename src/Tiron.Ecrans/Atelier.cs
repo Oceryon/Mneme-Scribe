@@ -19,8 +19,11 @@ public sealed class Atelier
     readonly List<Reunion> _reunions = [];
     Task? _ouverture;
     CancellationTokenSource? _arretDuTelechargement;
+    readonly HashSet<string> _rates = [];
     string? _adresse;
-    int _silences;
+    double _entendu;
+    Ecoute? _seul;
+    bool _surBatterie, _visible = true;
 
     public Reglages Reglages { get; }
     public Modeles Modeles { get; }
@@ -35,6 +38,32 @@ public sealed class Atelier
     public Avancement? Avance { get; private set; }
     public string? PanneDuTelechargement { get; private set; }
     public string? NouvelleVersion { get; private set; }
+    /// <summary>Faux quand l'écran est éteint ou qu'une autre application est devant.</summary>
+    public bool Visible
+    {
+        get => _visible;
+        set
+        {
+            if (_visible == value) return;
+            _visible = value;
+            Menager();
+            if (!value) return;
+            Change?.Invoke();
+            _ = EcrireCeQuiAttendAsync();
+        }
+    }
+
+    /// <summary>Accorde l'effort à ce qui se voit et à ce qui reste de batterie. Ni le son ni le texte définitif n'en dépendent.</summary>
+    void Menager()
+    {
+        if (Direct is not { EnDirect: true } d) return;
+        var apercus = Visible && !_appareil.BatterieFaible;
+        _appareil.Espacer(!Visible);
+        if (d.Apercus == apercus) return;
+        d.Apercus = apercus;
+        Change?.Invoke();
+    }
+
     /// <summary>Les derniers niveaux du micro, pour dessiner l'onde.</summary>
     public double[] Onde { get; } = new double[48];
 
@@ -54,7 +83,8 @@ public sealed class Atelier
         Corbeille = Path.Combine(appareil.Donnees, "corbeille");
     }
 
-    Reglage Reglage => new(null, Corrections.Lire(Reglages.Corrections), Repos: 3);
+    // Mesuré : sur deux cœurs au lieu de quatre, le même texte coûte 38 % de travail en moins (docs/mesures.md). En charge, autant aller vite.
+    Reglage Reglage => new(null, Corrections.Lire(Reglages.Corrections), Repos: 3, Fils: _appareil.Branche ? 0 : 2);
 
     // ---- Les transcriptions ----
 
@@ -128,16 +158,19 @@ public sealed class Atelier
         await _tour.WaitAsync();
         try
         {
+            // Une écriture que personne n'a demandée laisse la place : elle reprendra plus tard.
+            if (Direct is { Clos: false } seul && seul == _seul) { (Direct, _seul) = (null, null); _rates.Remove(seul.Reunion.Dossier); await seul.AbandonnerAsync(); }
             if (Direct is not null) { if (!Direct.EnDirect) Dire("Un fichier est en train de s'écrire. Attends qu'il finisse, ou arrête-le."); return Direct.EnDirect; }
             if (!Modeles.Prets) { Dire("Il faut d'abord télécharger le modèle de parole."); return false; }
             if (!await _appareil.DemanderLeMicro()) { Dire("Sans le micro, Tiron n'entend rien. Autorise-le dans les paramètres d'Android, à la page de Tiron."); return false; }
-            var e = Direct = Ecoute.DuMicro(Modeles, Reglage, Racine, Reglages.GarderLeSon, DateTime.Now);
+            var e = Direct = Ecoute.DuMicro(Modeles, Reglage, Racine, Reglages.GarderLeSon, DateTime.Now, Reglages.EcrirePlusTard);
             Array.Clear(Onde);
-            (MicroPris, _silences) = (false, 0);
+            (MicroPris, _entendu) = (false, 0);
             Suivre(e);
+            Menager();
             // Avant le micro : Android ne le laisse ouvert, écran éteint, qu'à une application qui l'a dit.
             Prevenir();
-            _appareil.Ecouter(son => { e.Recevoir(son); Dessiner(e); }, pris => { MicroPris = pris; Prevenir(); Change?.Invoke(); });
+            _appareil.Ecouter(son => { e.Recevoir(son); Dessiner(e, son.Length / 16000.0); }, pris => { MicroPris = pris; Prevenir(); Change?.Invoke(); });
             _ = Charger(e);
             return true;
         }
@@ -149,11 +182,14 @@ public sealed class Atelier
         finally { _tour.Release(); }
     }
 
-    void Dessiner(Ecoute e)
+    void Dessiner(Ecoute e, double duree)
     {
         lock (Onde) { Array.Copy(Onde, 1, Onde, 0, Onde.Length - 1); Onde[^1] = e.EnPause ? 0 : e.Niveau; }
         // Vingt minutes sans un mot : la batterie ne doit pas se vider pour une écoute oubliée. On prévient, sans rien arrêter.
-        if (++_silences % 600 == 0) Prevenir();
+        var avant = _entendu;
+        _entendu += duree;
+        if ((int)(avant / 60) != (int)(_entendu / 60)) Prevenir();
+        if ((int)(avant / 30) != (int)(_entendu / 30)) Menager();
     }
 
     public double[] LireLOnde() { lock (Onde) return [.. Onde]; }
@@ -208,9 +244,9 @@ public sealed class Atelier
     void Prevenir()
     {
         if (Direct is not { } d) { _appareil.Veiller(Avance is null ? null : new("Téléchargement du modèle", $"{Avance.Recus * 100 / Avance.Total} %", false, false)); return; }
-        double silence; lock (d.Reunion) silence = d.Reunion.SilenceA(d.Position);
+        double silence; lock (d.Reunion) silence = d.PlusTard ? 0 : d.Reunion.SilenceA(d.Position);
         _appareil.Veiller(d.EnDirect
-            ? new(d.Clos ? "Tiron finit d'écrire" : d.EnPause ? "Tiron est en pause" : MicroPris ? "Tiron n'entend plus rien" : "Tiron écoute",
+            ? new(d.Clos ? "Tiron finit d'écrire" : d.EnPause ? "Tiron est en pause" : MicroPris ? "Tiron n'entend plus rien" : d.PlusTard ? "Tiron enregistre" : "Tiron écoute",
                 MicroPris ? "Une autre application se sert du micro." : !d.EnPause && !d.Clos && silence > 1200 ? $"Rien ne s'est dit depuis {silence / 60:0} minutes." : d.Reunion.Titre, true, d.EnPause)
             : new("Tiron écrit un fichier", d.Reunion.Titre, false, false));
     }
@@ -229,7 +265,9 @@ public sealed class Atelier
         d.Dispose();
         Direct = null;
         // S'il reste des fichiers, la notification passe de l'un à l'autre : Android ne la laisserait pas revenir, écran éteint.
-        if (_file.TryDequeue(out var suivant)) _ = LancerAsync(suivant); else Prevenir();
+        if (_file.TryDequeue(out var suivant)) _ = LancerAsync(suivant);
+        else if (AEcrire() is not null) _ = EcrireCeQuiAttendAsync();
+        else { _surBatterie = false; Prevenir(); }
         Change?.Invoke();
         return d.Reunion;
     }
@@ -238,7 +276,10 @@ public sealed class Atelier
     public async Task ArreterLeFichierAsync()
     {
         _file.Clear();
+        _surBatterie = false;
         if (Direct is not { EnDirect: false } d) return;
+        // Arrêtée exprès : elle ne repart pas toute seule.
+        _rates.Add(d.Reunion.Dossier);
         // Une réécriture inachevée ne vaut pas l'ancien texte.
         if (Reunions.Any(r => r.Dossier == d.Reunion.Dossier)) { await d.AbandonnerAsync(); Direct = null; Prevenir(); Change?.Invoke(); }
         else await TerminerAsync();
@@ -318,9 +359,38 @@ public sealed class Atelier
     {
         if (Direct is not null) { Dire("Une autre transcription est en cours."); return; }
         if (!Modeles.Prets) { Dire("Il faut d'abord télécharger le modèle de parole."); return; }
-        try { Direct = await Task.Run(() => Ecoute.DeNouveau(Modeles, Reglage, r)); SuivreLeFichier(Direct, null); }
+        await EcrireAsync(r);
+    }
+
+    async Task EcrireAsync(Reunion r)
+    {
+        try { Direct = await Task.Run(() => Ecoute.DeNouveau(Modeles, Reglage, r, r.ResteAEcrire && !Reglages.GarderLeSon)); SuivreLeFichier(Direct, null); }
         catch (Exception x) { await Lacher($"L'enregistrement ne se lit pas : {x.Message}"); }
     }
+
+    // ---- Écrire plus tard ----
+
+    /// <summary>Le plus ancien enregistrement qui attend son texte, si c'est le moment de l'écrire.</summary>
+    Reunion? AEcrire() => Modeles.Prets && Avance is null && (_surBatterie || _appareil.Branche) ? Reunions.LastOrDefault(r => r.ResteAEcrire && !_rates.Contains(r.Dossier)) : null;
+
+    /// <summary>Écrit les enregistrements qui attendent, l'un après l'autre, si le téléphone est branché.</summary>
+    public async Task EcrireCeQuiAttendAsync()
+    {
+        await OuvrirAsync();
+        await _tour.WaitAsync();
+        try
+        {
+            if (Direct is not null) return;
+            if (AEcrire() is not { } r) { Prevenir(); return; }
+            // Un essai par ouverture : un son illisible ne doit pas tourner en rond.
+            _rates.Add(r.Dossier);
+            await EcrireAsync(r);
+            _seul = Direct;
+        }
+        finally { _tour.Release(); }
+    }
+
+    public Task EcrireMaintenantAsync() { _surBatterie = true; _rates.Clear(); return EcrireCeQuiAttendAsync(); }
 
     // ---- Les modèles ----
 

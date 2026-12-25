@@ -222,8 +222,13 @@ public partial class FenetrePrincipale : Window
     async Task RecevoirAsync(List<string> paquets)
     {
         Reunion? derniere = null;
+        List<string> aEcrire = [];
         foreach (var p in paquets)
-            try { derniere = await Task.Run(() => Paquet.Ouvrir(p, Reglages.Actuels.Dossier)); Rafraichir(derniere); }
+            try
+            {
+                derniere = await Task.Run(() => Paquet.Ouvrir(p, Reglages.Actuels.Dossier)); Rafraichir(derniere);
+                if (derniere.ResteAEcrire && Emplacements.Modeles.Prets) aEcrire.Add(derniere.CheminAudio!);
+            }
             catch (Exception x) when (x is IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 Emplacements.Noter(x);
@@ -233,6 +238,8 @@ public partial class FenetrePrincipale : Window
         Recherche.Text = "";
         Filtrer();
         Liste.SelectedItem = Liste.Items.Cast<Fiche>().FirstOrDefault(f => f.Dossier == derniere.Dossier);
+        // Le téléphone a gardé sa batterie : il n'a envoyé que le son.
+        if (aEcrire.Count > 0) await TranscrireAsync(aEcrire);
     }
 
     internal async Task TranscrireAsync(IEnumerable<string> fichiers)

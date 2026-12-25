@@ -8,7 +8,8 @@
             <input class="titre" aria-label="Titre" value="@d.Reunion.Titre" @onchange="Renommer" />
         </header>
         @if (Atelier.MicroPris) { <p class="alerte">Une autre application se sert du micro, un appel sans doute. Android ne laisse alors rien entendre à Tiron. L'écoute reprendra seule.</p> }
-        @if (d.SonPerdu) { <p class="alerte">Il n'y a plus de place pour le son. Le texte, lui, continue.</p> }
+        @if (d.SonPerdu) { <p class="alerte">@(d.PlusTard ? "Il n'y a plus de place : Tiron ne garde plus rien de ce qui se dit. Appuie sur Terminer, ce qui précède est gardé." : "Il n'y a plus de place pour le son. Le texte, lui, continue.")</p> }
+        @if (d.EnDirect && !d.PlusTard && !d.Apercus) { <p class="discret">Batterie ménagée : le texte arrive phrase par phrase.</p> }
         @if (d.Panne is { } panne) { <p class="alerte">Tiron n'arrive plus à écrire (@panne.Message). Appuie sur Terminer : ce qui est écrit est gardé, et le son aussi.</p> }
         @if (_caches > 0) { <button type="button" class="lien" @onclick="() => _tout = true">Voir les @_caches passages d'avant</button> }
         <div class="texte">
@@ -16,7 +17,7 @@
             @if (d.Apercu.Length > 0) { <p class="apercu" aria-live="off">@d.Apercu</p> }
             else if (d.Reunion.Repliques.Count == 0)
             {
-                <p class="vide">@(!d.Pret ? "Le modèle se charge. Tu peux déjà parler, rien n'est perdu." : d.EnDirect ? "J'écoute. Le texte s'écrit ici dès que quelqu'un parle." : "Lecture du fichier…")</p>
+                <p class="vide">@(d.PlusTard ? "J'enregistre. Le texte s'écrira quand le téléphone sera branché." : !d.Pret ? "Le modèle se charge. Tu peux déjà parler, rien n'est perdu." : d.EnDirect ? "J'écoute. Le texte s'écrit ici dès que quelqu'un parle." : "Lecture du fichier…")</p>
             }
             <span id="fin"></span>
         </div>

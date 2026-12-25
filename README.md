@@ -59,6 +59,8 @@ Il faut Android 8 ou plus, 1 Go de place et de préférence 6 Go de mémoire : a
 2. Au premier lancement, appuie sur « Télécharger » pour prendre le modèle de parole (700 Mo, une seule fois). Ensuite, il marche sans connexion.
 3. Sur un Xiaomi, un Redmi ou un Poco, si l'écoute s'arrête écran éteint : Paramètres, Applications, Tiron, Économie de batterie, « Aucune restriction ».
 
+**Pour ménager la batterie**, éteins l'écran pendant l'écoute : Tiron n'écrit alors que les phrases finies, et le texte est le même. Pour une longue journée, coche « Écrire plus tard » dans les réglages : il enregistre seulement, et écrit une fois le téléphone branché et l'appli ouverte.
+
 Tiron signale les nouvelles versions sur son accueil. Elles s'installent par-dessus l'ancienne, sans rien perdre.
 
 ## Ce qu'il faut savoir

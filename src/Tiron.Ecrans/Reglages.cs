@@ -9,6 +9,8 @@ public sealed class Reglages
     string _chemin = "";
 
     public bool GarderLeSon { get; set; } = true;
+    /// <summary>Pendant l'écoute, n'enregistrer que le son ; écrire une fois le téléphone branché.</summary>
+    public bool EcrirePlusTard { get; set; }
     /// <summary>Une ligne par terme : « ce qui est entendu = ce qu'il faut écrire ».</summary>
     public string Corrections { get; set; } = "";
     public string? Consigne { get; set; }

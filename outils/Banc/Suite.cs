@@ -63,6 +63,38 @@ static class Suite
         finally { cible.AudioEndpointVolume.Mute = muette; }
     }
 
+    /// <summary>
+    /// Une écoute comme sur le téléphone, à la vitesse de la parole, et le temps de processeur qu'elle prend.
+    /// La batterie d'un téléphone ne se mesure pas d'ici ; ce temps dit seulement quel travail on lui épargne.
+    /// </summary>
+    public static int Economie(string modeles, string fichier, string mode, int fils)
+    {
+        var racine = Directory.CreateTempSubdirectory("tiron-economie-").FullName;
+        try
+        {
+            var blocs = Audio.Fichier.Lire(fichier).SelectMany(b => b.Chunk(1600)).ToList();
+            using var e = Ecoute.DuMicro(new Modeles(modeles), new(null, Repos: 3, Fils: fils), racine, true, DateTime.Now, plusTard: mode == "plus-tard");
+            e.Apercus = mode == "regarde";
+            e.DemarrerAsync().Wait();
+            var apercus = 0; e.Change += () => { if (e.Apercu.Length > 0) apercus++; };
+            var (chrono, debut, rendus) = (Stopwatch.StartNew(), Process.GetCurrentProcess().TotalProcessorTime, 0L);
+            foreach (var b in blocs)
+            {
+                e.Recevoir(b); rendus += b.Length;
+                var avance = rendus / 16.0 - chrono.ElapsedMilliseconds;
+                if (avance > 1 && mode != "fichier") Thread.Sleep((int)avance);
+            }
+            while (e.Attente > 0 || e.Reunion.Repliques.Count == 0 && mode == "fichier") Thread.Sleep(20);
+            var temps = chrono.Elapsed.TotalSeconds;
+            var travail = (Process.GetCurrentProcess().TotalProcessorTime - debut).TotalSeconds;
+            e.TerminerAsync().Wait();
+            var texte = string.Join(" ", e.Reunion.Repliques.Select(r => r.Texte));
+            Console.WriteLine($"{mode}{(fils > 0 ? $", {fils} cœurs" : "")}, {temps:0.0} s d'horloge : {travail:0.0} s de processeur pour {rendus / 16000.0:0} s de son, soit {travail / (rendus / 16000.0):0.000} par seconde ; {apercus} aperçus, {texte.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length} mots, empreinte {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(texte)))[..12]}");
+            return 0;
+        }
+        finally { Directory.Delete(racine, true); }
+    }
+
     static int Capter(string modeles, string fichier, MMDevice cible)
     {
         var bande = Path.Combine(Path.GetTempPath(), "tiron-banc.wav");

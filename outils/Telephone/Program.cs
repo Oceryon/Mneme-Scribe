@@ -63,13 +63,17 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
 
     public string Donnees => donnees;
     public string Cache => Path.Combine(donnees, "cache");
-    public string Version => Environment.GetEnvironmentVariable("TIRON_VERSION") ?? "2.0.1";
+    public string Version => Environment.GetEnvironmentVariable("TIRON_VERSION") ?? "2.1.0";
     public double Memoire { get; private set; } = 8;
     public bool DonneesMobiles { get; private set; }
+    public bool Branche { get; private set; }
+    public bool BatterieFaible { get; private set; }
+    public bool Espace { get; private set; }
+    public void Espacer(bool oui) => Espace = oui;
     public ILecteur Lecteur => this;
     public Travail? Notification { get; private set; }
     public string? Partage { get; private set; }
-    public object Vu => new { Notification, Partage, Presse = _presse.Length, Ecoute = _ecoute is not null, Joue, Position };
+    public object Vu => new { Notification, Partage, Presse = _presse.Length, Ecoute = _ecoute is not null, Espace, Joue, Position };
 
     public Task<bool> DemanderLeMicro() => Task.FromResult(true);
 
@@ -116,6 +120,11 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
             case "micro-rendu": _muet?.Invoke(false); break;
             case "petit": Memoire = 3.7; DonneesMobiles = true; break;
             case "moment": a.Marquer(); break;
+            case "eteint": a.Visible = false; break;
+            case "allume": a.Visible = true; break;
+            case "branche": Branche = true; _ = a.EcrireCeQuiAttendAsync(); break;
+            case "debranche": Branche = false; break;
+            case "faible": BatterieFaible = true; break;
         }
     }
 

@@ -6,6 +6,10 @@
 
     <label class="case"><input type="checkbox" checked="@g.GarderLeSon" @onchange="@(e => Changer(() => g.GarderLeSon = e.Value is true))" /><span><b>Garder l'enregistrement</b><small>Pour réécouter, ranger les voix à nouveau ou tout réécrire. Environ 15 Mo par heure.</small></span></label>
 
+    <h2>Batterie</h2>
+    <label class="case"><input type="checkbox" checked="@g.EcrirePlusTard" @onchange="@(e => Changer(() => g.EcrirePlusTard = e.Value is true))" /><span><b>Écrire plus tard</b><small>Pendant l'écoute, Tiron ne fait qu'enregistrer : rien n'use moins la batterie. Il écrit ensuite, quand le téléphone est branché et l'appli ouverte. Compte 115 Mo par heure en attendant.</small></span></label>
+    <p class="discret">Dans tous les cas, éteins l'écran pendant l'écoute : Tiron cesse alors d'afficher ce qui se dit au fur et à mesure, et n'écrit que les phrases finies. Le son et le texte sont les mêmes.</p>
+
     <h2>Mots à corriger</h2>
     <p class="discret">Pour les noms et les sigles que Tiron entend de travers. Une ligne par mot : ce qu'il écrit = ce qu'il faut écrire.</p>
     <textarea rows="5" aria-label="Mots à corriger" placeholder="jit si = Jitsi" value="@g.Corrections" @onchange="@(e => Changer(() => g.Corrections = (e.Value as string ?? "").ReplaceLineEndings("\n")))"></textarea>
@@ -32,7 +36,7 @@
 
     <h2>Tiron @Appareil.Version</h2>
     <p class="discret">Ni le son ni le texte ne quittent ce téléphone, sauf si tu les partages. Tiron ne se connecte qu'à GitHub : pour prendre son modèle, et pour voir s'il existe une nouvelle version.</p>
-    <label class="case"><input type="checkbox" checked="@g.ChercherLesVersions" @onchange="@(e => Changer(() => g.ChercherLesVersions = e.Value is true))" /><span><b>Chercher les nouvelles versions</b><small>Une fois par jour, à l'ouverture</small></span></label>
+    <label class="case"><input type="checkbox" checked="@g.ChercherLesVersions" @onchange="@(e => Changer(() => g.ChercherLesVersions = e.Value is true))" /><span><b>Chercher les nouvelles versions</b><small>À l'ouverture, et en revenant dans l'appli</small></span></label>
     <div class="gestes">
         <button type="button" class="bouton" @onclick="Chercher">Chercher maintenant</button>
         <button type="button" class="bouton" @onclick="() => Appareil.Ouvrir(Atelier.Site)">Tiron pour PC</button>

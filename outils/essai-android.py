@@ -178,6 +178,7 @@ def ecouter():
     adb("shell", "input", "keyevent", "WAKEUP")
     adb("shell", "wm", "dismiss-keyguard")
     time.sleep(2)
+    assert "Personne ne regarde" in adb("logcat", "-d", "-s", "Tiron:I"), "écran éteint, Tiron ne se ménage pas"
     ecart = secondes() - avant
     assert ecart >= 19, f"écran éteint, l'écoute s'est arrêtée : {ecart} s"
     dire(f"Écran éteint vingt secondes : l'écoute a avancé de {ecart} s")
@@ -217,6 +218,50 @@ def ecouter():
     assert "isForeground=true" not in service(), "la notification reste après l'écoute"
     dire("Pause, moment, notes, notification, fin : tout répond")
     retour()
+
+
+def batterie():
+    """Débranché : le texte provisoire s'arrête quand la batterie est basse, et « Écrire plus tard » attend la prise."""
+    adb("shell", "dumpsys", "battery", "unplug")
+    adb("shell", "dumpsys", "battery", "set", "level", "15")
+    toucher("Écouter")
+    attendre("Batterie ménagée", delai=60)
+    capturer("6-batterie-basse")
+    toucher("Terminer")
+    attendre("Réécouter", delai=60)
+    retour()
+    adb("shell", "dumpsys", "battery", "set", "level", "80")
+    toucher("Réglages")
+    toucher("Écrire plus tard")
+    capturer("6-reglage-plus-tard")
+    toucher("Retour à la liste")
+    toucher("Écouter")
+    attendre("J'enregistre")
+    adb("shell", "input", "keyevent", "SLEEP")
+    r = subprocess.run([sys.executable, "outils/parler-au-simulateur.py", str(sons / "phrase.wav")], capture_output=True, timeout=90)
+    assert not r.returncode, f"la phrase n'est pas partie : {r.stderr.decode(errors='replace')[-1500:]}"
+    time.sleep(2)
+    adb("shell", "input", "keyevent", "WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(2)
+    toucher("Terminer")
+    attendre("Écrire maintenant", delai=60)
+    absent("frique")
+    capturer("6-a-ecrire")
+    dire("« Écrire plus tard » : débranché, Tiron garde le son sans l'écrire")
+    adb("shell", "dumpsys", "battery", "set", "ac", "1")
+    if "pcm_readi failed" in adb("logcat", "-d"):
+        attendre("Rien n'a été entendu", delai=120)
+    else:
+        attendre("frique du Sud", "frique du sud", delai=120)
+    attendre("Réécouter", delai=60)
+    capturer("6-ecrit-branche")
+    dire("Branché, il l'écrit de lui-même")
+    toucher("Retour à la liste")
+    toucher("Réglages")
+    toucher("Écrire plus tard")
+    toucher("Retour à la liste")
+    adb("shell", "dumpsys", "battery", "reset")
 
 
 def message_vocal(comment):
@@ -367,6 +412,7 @@ try:
         mise_a_jour()
     premiere_fois()
     ecouter()
+    batterie()
     message_vocal(par_le_selecteur)
     dire("Un message vocal choisi dans les fichiers s'écrit")
     message_vocal(par_un_partage)

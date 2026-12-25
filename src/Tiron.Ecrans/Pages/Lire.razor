@@ -11,11 +11,12 @@
         </header>
         <textarea class="titre" rows="1" aria-label="Titre" @onchange="Renommer" value="@r.Titre"></textarea>
         <p class="discret">@r.Date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", Francais) · @Gens.Longueur(r.Duree)</p>
-        @if (Reecriture) { <p class="alerte">Tiron l'écrit à nouveau. Le texte ci-dessous sera remplacé à la fin.</p> }
+        @if (Reecriture) { <p class="alerte">@(r.ResteAEcrire ? "Tiron l'écrit. Le texte se montrera ici à la fin." : "Tiron l'écrit à nouveau. Le texte ci-dessous sera remplacé à la fin.")</p> }
+        else if (r.ResteAEcrire) { <div class="alerte"><p>Le son est gardé, le texte reste à écrire. Tiron s'en charge quand le téléphone est branché et l'appli ouverte.</p><button type="button" class="bouton" @onclick="Reecrire">Écrire maintenant</button></div> }
         else if (_reste > 5) { <div class="alerte"><p>L'enregistrement continue @Gens.Longueur(_reste) après le texte : l'écriture a dû être interrompue.</p><button type="button" class="bouton" @onclick="Reecrire">Écrire le tout à nouveau</button></div> }
         @if (r.Notes.Trim().Length > 0) { <button type="button" class="carte extrait" @onclick="() => _notes.Ouvrir()">@r.Notes.Trim()</button> }
         <div class="texte">
-            @if (r.Repliques.Count == 0) { <p class="vide">Rien n'a été entendu.</p> }
+            @if (r.Repliques.Count == 0 && !r.ResteAEcrire) { <p class="vide">Rien n'a été entendu.</p> }
             <Passages Reunion="r" Etat="_etat" Joue="_joue" SurPassage="Corriger" SurNom="Nommer" />
         </div>
     </main>
@@ -47,7 +48,7 @@
     <Feuille @ref="_plus" Titre="Autres gestes">
         <div class="menu">
             @if (_son && !Reecriture && r.Repliques.Count > 1 && Atelier.Modeles.Prets) { <button type="button" @onclick="Combien"><b>Combien de personnes parlaient ?</b><small>Tiron réécoute et range les voix en conséquence</small></button> }
-            @if (_son && !Reecriture && !r.Repliques.Exists(x => x.Voie == Voie.Ordinateur)) { <button type="button" @onclick="Reecrire"><b>Écrire à nouveau depuis le son</b><small>Tes corrections et les noms seront perdus, pas tes notes</small></button> }
+            @if (_son && !Reecriture && !r.ResteAEcrire && !r.Repliques.Exists(x => x.Voie == Voie.Ordinateur)) { <button type="button" @onclick="Reecrire"><b>Écrire à nouveau depuis le son</b><small>Tes corrections et les noms seront perdus, pas tes notes</small></button> }
             @if (r.TempsDeParole() is { Count: > 1 } temps)
             {
                 <div class="parole"><b>Temps de parole</b>@foreach (var (nom, _, part) in temps) {<span>@nom</span><meter value="@part.ToString(System.Globalization.CultureInfo.InvariantCulture)" max="1"></meter><span>@((part * 100).ToString("0")) %</span>}</div>
@@ -98,7 +99,7 @@ else if (_cherche)
         _rythme?.Dispose();
         if (r?.CheminAudio is not { } son) return;
         try { Appareil.Lecteur.Ouvrir(son); _son = true; _reste = Appareil.Lecteur.Duree - r.Duree; } catch (Exception e) when (e is IOException or InvalidOperationException) { return; }
-        _rythme = new(_ => InvokeAsync(Suivre), null, 300, 300);
+        _rythme = new(_ => { if (Atelier.Visible) InvokeAsync(Suivre); }, null, 300, 300);
     }
 
     // Réécrite pendant qu'on la regarde : c'est une autre transcription, au même endroit.

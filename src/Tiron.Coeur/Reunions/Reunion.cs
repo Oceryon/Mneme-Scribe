@@ -42,6 +42,8 @@ public sealed class Reunion
     public double Duree { get; set; }
     /// <summary>Vrai tant que l'enregistrement n'a pas été clos : s'il l'est encore à l'ouverture, l'application s'est arrêtée brutalement.</summary>
     public bool EnCours { get; set; }
+    /// <summary>Le son a été enregistré sans être écrit, pour ménager la batterie.</summary>
+    public bool AEcrire { get; set; }
     /// <summary>Nom du fichier audio dans le dossier, ou chemin complet du fichier d'origine pour une transcription de fichier.</summary>
     public string? Audio { get; set; }
     /// <summary>Ceux que l'agenda dit invités, venus ou non.</summary>
@@ -58,6 +60,9 @@ public sealed class Reunion
 
     [JsonIgnore] public string Dossier { get; set; } = "";
     [JsonIgnore] public string? CheminAudio => Audio is null ? null : Path.Combine(Dossier, Audio) is var c && File.Exists(c) ? c : null;
+
+    /// <summary>Il n'y a encore que le son.</summary>
+    [JsonIgnore] public bool ResteAEcrire => AEcrire && Repliques.Count == 0 && CheminAudio is not null;
 
     /// <summary>Une copie que l'on peut changer sans toucher à celle-ci.</summary>
     public Reunion Copie() => JsonSerializer.Deserialize<Reunion>(JsonSerializer.Serialize(this, Options), Options)!;

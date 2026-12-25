@@ -32,6 +32,29 @@ public class MainActivity : MauiAppCompatActivity
         if (etat is null && Intent is { } message && !message.Flags.HasFlag(ActivityFlags.LaunchedFromHistory)) Recevoir(message);
     }
 
+    Branchement? _branchement;
+
+    protected override void OnStart()
+    {
+        base.OnStart();
+        RegisterReceiver(_branchement = new(), new IntentFilter(Intent.ActionPowerConnected));
+        Demarrage.Service<Atelier>().Visible = true;
+    }
+
+    protected override void OnStop()
+    {
+        Demarrage.Service<Atelier>().Visible = false;
+        if (_branchement is not null) UnregisterReceiver(_branchement);
+        _branchement = null;
+        base.OnStop();
+    }
+
+    /// <summary>Le téléphone vient d'être branché, Tiron ouvert : c'est le moment d'écrire ce qui attend.</summary>
+    sealed class Branchement : BroadcastReceiver
+    {
+        public override void OnReceive(Context? c, Intent? message) => _ = Demarrage.Service<Atelier>().EcrireCeQuiAttendAsync();
+    }
+
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);

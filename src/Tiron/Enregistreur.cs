@@ -51,8 +51,12 @@ sealed partial class Enregistreur : IDisposable
         (Genre, _fichier) = (genre, fichier);
         // Ouvert avant de créer quoi que ce soit : un fichier illisible ne doit pas laisser une réunion vide derrière lui.
         if (fichier is not null) DureeDuFichier = Fichier.Duree(fichier).TotalSeconds;
-        var dossier = Reunion.NouveauDossier(r.Dossier, date);
-        Reunion = new()
+        var recue = fichier is null ? null : Reunion.Ouvrir(Path.GetDirectoryName(Path.GetFullPath(fichier))!);
+        var aEcrire = recue is { ResteAEcrire: true } && string.Equals(recue.CheminAudio, Path.GetFullPath(fichier!), StringComparison.OrdinalIgnoreCase);
+        var dossier = aEcrire ? recue!.Dossier : Reunion.NouveauDossier(r.Dossier, date);
+        // Le téléphone n'a fait qu'enregistrer : le texte vient dans la transcription qu'il a envoyée, pas dans une autre.
+        if (aEcrire) { Reunion = recue!; (Reunion.AEcrire, Reunion.EnCours) = (false, true); }
+        else Reunion = new()
         {
             Date = fichier is null ? date : File.GetLastWriteTime(fichier),
             Titre = fichier is null ? $"{(genre == Genre.Ordinateur ? "Écoute" : "Réunion")} du {date.ToString("d MMMM à HH'h'mm", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))}" : Path.GetFileNameWithoutExtension(fichier),

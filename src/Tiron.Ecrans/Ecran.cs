@@ -12,7 +12,8 @@ public abstract class Ecran : ComponentBase, IDisposable
     [Inject] protected Script Script { get; set; } = null!;
 
     protected override void OnInitialized() => Atelier.Change += SurChangement;
-    void SurChangement() => InvokeAsync(() => { Changer(); StateHasChanged(); });
+    // Écran éteint, redessiner ne sert à rien : l'atelier prévient à nouveau quand on revient.
+    void SurChangement() { if (Atelier.Visible) InvokeAsync(() => { Changer(); StateHasChanged(); }); }
     protected virtual void Changer() { }
     public virtual void Dispose() { Atelier.Change -= SurChangement; GC.SuppressFinalize(this); }
 }

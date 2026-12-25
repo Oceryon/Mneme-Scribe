@@ -1,5 +1,13 @@
 # Nouveautés
 
+## 2.1.0 - 26/12/2026
+
+**Sur Android, l'écoute use bien moins la batterie**, avec le même son et le même texte.
+
+- **Écran éteint**, Tiron ne réécrit plus sans cesse ce qui est en train de se dire : il n'écrit que les phrases finies. Avec les cœurs du processeur mieux employés, c'est environ huit fois moins de travail pour le processeur ([mesures](docs/mesures.md)).
+- **Batterie à 20 % ou moins, ou économiseur d'Android allumé** : même chose, écran allumé.
+- **« Écrire plus tard »**, dans les réglages : pendant l'écoute, Tiron ne fait qu'enregistrer. Il écrit ensuite, quand le téléphone est branché et l'appli ouverte, ou quand tu le demandes. Tu peux aussi envoyer l'enregistrement à Tiron sur le PC, qui l'écrit dès qu'il l'ouvre.
+
 ## 2.0.1 - 25/12/2026
 
 - **Android** : une nouvelle version s'annonce à chaque ouverture et au retour dans Tiron. La 2.0.0 ne regardait qu'une fois par jour, et pouvait donc en taire une sortie entre-temps. Pour passer de la 2.0.0 à celle-ci, télécharge l'APK à nouveau.

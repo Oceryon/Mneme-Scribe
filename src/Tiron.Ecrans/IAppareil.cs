@@ -30,12 +30,18 @@ public interface IAppareil
     double Memoire { get; }
     /// <summary>La connexion se paie au volume.</summary>
     bool DonneesMobiles { get; }
+    /// <summary>Le téléphone est en charge.</summary>
+    bool Branche { get; }
+    /// <summary>La batterie est basse, ou la personne a demandé au système de l'économiser.</summary>
+    bool BatterieFaible { get; }
     ILecteur Lecteur { get; }
     Task<bool> DemanderLeMicro();
     /// <param name="son">Reçoit le son, à 16 kHz en mono, hors du fil de l'interface.</param>
     /// <param name="muet">Vrai quand le système donne le micro à une autre application, faux quand il le rend.</param>
     void Ecouter(Action<float[]> son, Action<bool> muet);
     void Taire();
+    /// <summary>Personne ne regarde : le son peut arriver par plus gros morceaux, et le processeur dormir entre deux. Le son lui-même ne change pas.</summary>
+    void Espacer(bool oui);
     /// <summary>Garde l'application en marche, écran éteint ou non ; null quand il n'y a plus rien à faire.</summary>
     void Veiller(Travail? travail);
     Task<IReadOnlyList<Recu>> Choisir();
