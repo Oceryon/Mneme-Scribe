@@ -1,0 +1,25 @@
+@* Un champ où l'on tape. Blazor réécrit d'ordinaire son contenu après chaque lettre : sur un téléphone qui transcrit en même temps, la lettre
+   suivante est déjà là, et elle disparaît. Celui-ci se dessine une fois, avec son texte de départ, puis n'est plus touché. *@
+@if (Lignes > 0)
+{
+    <textarea class="@Classe" rows="@Lignes" aria-label="@Nom" placeholder="@Invite" value="@Texte" @oninput="Saisir" @onchange="SurFin"></textarea>
+}
+else
+{
+    <input type="@Genre" class="@Classe" aria-label="@Nom" placeholder="@Invite" value="@Texte" @oninput="Saisir" />
+}
+@code {
+    [Parameter, EditorRequired] public string Nom { get; set; } = "";
+    [Parameter, EditorRequired] public string Texte { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback<string> SurTexte { get; set; }
+    /// <summary>Quand on quitte le champ après l'avoir changé.</summary>
+    [Parameter] public EventCallback SurFin { get; set; }
+    [Parameter] public string? Invite { get; set; }
+    [Parameter] public string? Classe { get; set; }
+    [Parameter] public string? Genre { get; set; }
+    /// <summary>Zéro : une seule ligne.</summary>
+    [Parameter] public int Lignes { get; set; }
+
+    protected override bool ShouldRender() => false;
+    Task Saisir(ChangeEventArgs e) => SurTexte.InvokeAsync(e.Value as string ?? "");
+}

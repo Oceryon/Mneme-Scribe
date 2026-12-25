@@ -34,7 +34,7 @@
     }
     <Corriger @ref="_corriger" SurChange="Modifie" SurJouer="@(_son ? EventCallback.Factory.Create<double>(this, Jouer) : default)" />
     <Nommer @ref="_nommer" SurChange="Modifie" />
-    <Feuille @ref="_notes" Titre="Notes"><textarea class="notes" rows="9" aria-label="Notes" placeholder="Ce que tu veux retenir" value="@r.Notes" @oninput="Noter" @onchange="@(() => Atelier.Enregistrer(r))"></textarea></Feuille>
+    <Feuille @ref="_notes" Titre="Notes"><Champ Classe="notes" Lignes="9" Nom="Notes" Invite="Ce que tu veux retenir" Texte="@r.Notes" SurTexte="Noter" SurFin="() => Atelier.Enregistrer(r)" /></Feuille>
     <Feuille @ref="_partager" Titre="Partager">
         <div class="menu">
             <button type="button" @onclick="@(() => Partager(".txt"))"><b>Le texte</b><small>Un fichier lisible partout</small></button>
@@ -122,7 +122,7 @@ else if (_cherche)
     void Nommer(int id) { if (!Reecriture) _nommer.Ouvrir(_r!, id); }
     void Modifie() { _etat++; Atelier.Enregistrer(_r!); }
     void Renommer(ChangeEventArgs e) { if ((e.Value as string)?.ReplaceLineEndings(" ").Trim() is { Length: > 0 } t && !Reecriture) { _r!.Titre = t; Atelier.Enregistrer(_r); } }
-    void Noter(ChangeEventArgs e) { if (!Reecriture) _r!.Notes = e.Value as string ?? ""; }
+    void Noter(string notes) { if (!Reecriture) _r!.Notes = notes; }
 
     async Task Partager(string genre)
     {

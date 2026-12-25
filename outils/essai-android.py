@@ -19,6 +19,7 @@ APPLI = "io.github.oceryon.tiron"
 apk, captures, sons = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 precedente = sys.argv[4] if len(sys.argv) > 4 else None
 captures.mkdir(parents=True, exist_ok=True)
+MOT = "gateauxetverrespoursamedimatin"
 lecteur = None
 
 
@@ -192,7 +193,8 @@ def ecouter():
     attendre("Moment marqué")
     toucher("Notes")
     toucher("Ce que tu veux retenir", "Notes")
-    adb("shell", "input", "text", "gateau")
+    # Un mot long, tapé d'une traite pendant que l'appli écrit : il y perdait des lettres.
+    adb("shell", "input", "text", MOT)
     time.sleep(2)
     capturer("4-notes-clavier")
     retour()
@@ -204,7 +206,7 @@ def ecouter():
     time.sleep(1)
     toucher("Terminer")
     attendre("Réécouter", delai=60)
-    attendre("gateau")
+    attendre(MOT)
     capturer("6-relecture")
     time.sleep(1)
     assert "isForeground=true" not in service(), "la notification reste après l'écoute"

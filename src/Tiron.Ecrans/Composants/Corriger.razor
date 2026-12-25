@@ -4,7 +4,7 @@
 <Feuille @ref="_feuille" Titre="@($"À {Reunion.Heure(_r?.Debut ?? 0)}")">
     @if (_r is { } r && _reunion is { } reunion)
     {
-        <textarea rows="4" aria-label="Texte du passage" @bind="_texte" @bind:event="oninput"></textarea>
+        <Champ Lignes="4" Nom="Texte du passage" Texte="@_texte" SurTexte="t => _texte = t" />
         <h3>Qui parle ?</h3>
         <div class="choix">
             @foreach (var l in reunion.Locuteurs.ToList())
@@ -13,7 +13,7 @@
             }
             <button type="button" class="puce @(_qui is null ? "choisie" : "")" aria-pressed="@(_qui is null ? "true" : "false")" @onclick="() => _qui = null">Quelqu'un d'autre</button>
         </div>
-        @if (_qui is null) { <input aria-label="Son nom" placeholder="Son nom" @bind="_nouveau" @bind:event="oninput" /> }
+        @if (_qui is null) { <Champ Nom="Son nom" Invite="Son nom" Texte="@_nouveau" SurTexte="t => _nouveau = t" /> }
         <div class="gestes">
             @if (SurJouer.HasDelegate) { <button type="button" class="bouton" @onclick="Jouer"><Icone Nom="jouer" />Écouter d'ici</button> }
             <button type="button" class="bouton" @onclick="Marquer"><Icone Nom="etoile" />@(Marque is null ? "Marquer" : "Ne plus marquer")</button>

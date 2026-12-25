@@ -43,7 +43,7 @@
 
     @if (Atelier.Reunions.Count > 0)
     {
-        <label class="recherche"><Icone Nom="chercher" /><input type="search" placeholder="Chercher un mot, un nom" aria-label="Chercher" @bind="_cherche" @bind:event="oninput" /></label>
+        <label class="recherche"><Icone Nom="chercher" /><Champ Genre="search" Nom="Chercher" Invite="Chercher un mot, un nom" Texte="@_cherche" SurTexte="t => _cherche = t" /></label>
         @foreach (var groupe in Trouvees().GroupBy(x => Periode(x.R.Date)))
         {
             <h2 class="periode">@groupe.Key</h2>

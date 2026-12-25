@@ -40,7 +40,7 @@
     </nav>
     <Corriger @ref="_corriger" SurChange="Modifie" />
     <Nommer @ref="_nommer" SurChange="Modifie" />
-    <Feuille @ref="_notes" Titre="Notes"><textarea class="notes" rows="9" aria-label="Notes" placeholder="Ce que tu veux retenir" value="@d.Reunion.Notes" @oninput="Noter"></textarea></Feuille>
+    <Feuille @ref="_notes" Titre="Notes"><Champ Classe="notes" Lignes="9" Nom="Notes" Invite="Ce que tu veux retenir" Texte="@d.Reunion.Notes" SurTexte="Noter" /></Feuille>
 }
 else
 {
@@ -75,7 +75,7 @@ else
 
     void Modifie() { _gestes++; if (Atelier.Direct is { } d) Atelier.Enregistrer(d.Reunion); }
     void Renommer(ChangeEventArgs e) { if (Atelier.Direct is { } d && (e.Value as string)?.Trim() is { Length: > 0 } t) { d.Reunion.Titre = t; Atelier.Enregistrer(d.Reunion); } }
-    void Noter(ChangeEventArgs e) { if (Atelier.Direct is { } d) { d.Reunion.Notes = e.Value as string ?? ""; Atelier.Enregistrer(d.Reunion); } }
+    void Noter(string notes) { if (Atelier.Direct is { } d) { d.Reunion.Notes = notes; Atelier.Enregistrer(d.Reunion); } }
 
     async Task Terminer()
     {

@@ -5,7 +5,7 @@
     @if (_reunion is { } reunion)
     {
         <p class="discret">Le nom change partout dans cette transcription.</p>
-        <form @onsubmit="Renommer"><input aria-label="Son nom" placeholder="Son nom" @bind="_nom" @bind:event="oninput" /><button type="submit" class="bouton plein">Enregistrer</button></form>
+        <form @onsubmit="Renommer"><Champ Nom="Son nom" Invite="Son nom" Texte="@_nom" SurTexte="t => _nom = t" /><button type="submit" class="bouton plein">Enregistrer</button></form>
         @if (reunion.Locuteurs.Count > 1)
         {
             <h3>C'est en fait la même personne que</h3>
