@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 1.7.0 - 25/12/2026
+
+- **Combien de personnes parlaient ?** Dans le menu « … » : dis-le, et Tiron réécoute l'enregistrement pour ranger les voix en conséquence. Les noms restent, ce que tu as attribué à la main ne bouge pas, et Ctrl + Z revient en arrière. Compte une demi-minute pour une heure de son.
+- **Réunir deux transcriptions**, quand un appel a coupé ou qu'une écoute s'est terminée trop tôt : le texte, les notes et le son se suivent.
+- **Séparer deux réunions** enchaînées dans la même transcription : clic droit à l'endroit voulu, « Une autre réunion commence ici… ». Chacune garde sa part du son.
+- Dans les deux cas, les transcriptions d'origine vont à la Corbeille, une fois les nouvelles écrites en entier.
+
 ## 1.6.0 - 25/12/2026
 
 - **Un appel commence** : si tu as activé les propositions, Tiron te propose de transcrire dès qu'un appel s'ouvre dans Teams, Zoom, Webex, Discord, Slack, Signal, WhatsApp ou le navigateur, même s'il n'est pas dans l'agenda. « Ne plus le demander » écarte un logiciel.

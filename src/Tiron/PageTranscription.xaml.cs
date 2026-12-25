@@ -361,7 +361,7 @@ public partial class PageTranscription : UserControl
 
     Action? _offre;
 
-    void Offrir(string texte, string non, string? oui = null, Action? geste = null)
+    internal void Offrir(string texte, string non, string? oui = null, Action? geste = null)
     {
         (OffreTexte.Text, OffreNon.Content, OffreOui.Content, _offre) = (texte, non, oui, geste);
         OffreOui.Visibility = oui is null ? Visibility.Collapsed : Visibility.Visible;
@@ -582,9 +582,12 @@ public partial class PageTranscription : UserControl
         var (texte, position) = (r.Texte, p.Position);
         var suivantes = tour.Repliques.SkipWhile(x => !ReferenceEquals(x, r)).Skip(1).ToList();
         var (debut, fin) = Reunion.Phrase(texte, position);
+        Action? apres = null;
         var menu = new ContextMenu { PlacementTarget = p, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
         Sorte($"À partir de « {Court(texte[Reunion.DebutDuMot(texte, position)..], 28)} », c'est", n => Reunion.AttribuerDepuis(r, position, suivantes, n));
+        if (_direct is null && !_fenetre.Occupe) apres = () => Separer(r, position);
         Sorte($"Seulement « {Court(texte[debut..fin].Trim(), 34)} », c'est", n => Reunion.AttribuerLaPhrase(r, position, n));
+        if (apres is not null) { menu.Items.Add(new Separator()); Ajouter(menu, "Une autre réunion commence ici…", apres); }
         menu.IsOpen = true;
 
         void Sorte(string titre, Action<int> geste)
@@ -805,15 +808,86 @@ public partial class PageTranscription : UserControl
                 var parole = new MenuItem { Header = "Temps de parole" }; menu.Items.Add(parole);
                 foreach (var t in temps) Ajouter(parole, t, () => { });
             }
+        if (_direct is null && !_fenetre.Occupe)
+        {
+            if (Reunion.CheminAudio is not null && _tours.Count > 1 && Emplacements.Modeles.Prets)
+            {
+                // « Moi », seul devant mon micro, suis déjà connu.
+                bool moi; int parlent; lock (Reunion) (moi, parlent) = (Parole.Rangement.ConnaitMoi(Reunion), Reunion.Repliques.Select(r => r.Locuteur).Distinct().Count());
+                var combien = new MenuItem { Header = "Combien de personnes parlaient ?" }; menu.Items.Add(combien);
+                for (var n = moi ? 2 : 1; n <= 10; n++)
+                {
+                    var nombre = n;
+                    Ajouter(combien, $"{n} personne{(n > 1 ? "s" : "")}{(moi ? ", moi compris" : "")}{(n == parlent ? " (comme maintenant)" : "")}", () => RangerLesVoix(nombre));
+                }
+            }
+            if (_fenetre.Voisines(Reunion) is { Count: > 0 } voisines)
+            {
+                var avec = new MenuItem { Header = "Réunir avec" }; menu.Items.Add(avec);
+                foreach (var v in voisines) Ajouter(avec, $"{v.Date:HH'h'mm} · {Court(v.Titre, 50)}", () => ReunirAvec(v));
+            }
+        }
         Ajouter(menu, "Ouvrir le dossier", () => Process.Start(new ProcessStartInfo(Reunion.Dossier) { UseShellExecute = true })?.Dispose());
         if (_direct is null)
         {
             // Le fichier d'origine d'une transcription de fichier n'est pas à nous : seul notre enregistrement s'efface.
-            if (Reunion.Audio?.StartsWith("enregistrement.", StringComparison.Ordinal) == true && Reunion.CheminAudio is not null) Ajouter(menu, "Mettre l'enregistrement audio à la Corbeille", EffacerLeSon);
+            if (Reunion.SonDeTiron && Reunion.CheminAudio is not null) Ajouter(menu, "Mettre l'enregistrement audio à la Corbeille", EffacerLeSon);
             Ajouter(menu, "Mettre la transcription à la Corbeille", Effacer);
         }
         menu.IsOpen = true;
     }
+
+    // ---- Refaire ----
+
+    /// <summary>Quand on sait combien ils étaient, les voix se rangent mieux. Se défait comme une correction.</summary>
+    void RangerLesVoix(int nombre)
+    {
+        FinirLaSaisie();
+        List<Replique> repliques; lock (Reunion) repliques = [.. Reunion.Repliques];
+        var son = Reunion.CheminAudio!;
+        try
+        {
+            var places = FenetreTravail.Faire(_fenetre, "Tiron réécoute les voix pour les ranger.", (avance, arret) =>
+                Parole.Rangement.Chercher(Emplacements.Modeles, repliques, son, Reunion.SonDeTiron && Audio.Fichier.Voies(son) == 2, nombre, avance, arret));
+            if (places is null) return;
+            var fait = Retoucher("voix rangées à nouveau", () => Parole.Rangement.Appliquer(Reunion, places));
+            int parlent; lock (Reunion) parlent = Reunion.Repliques.Select(r => r.Locuteur).Distinct().Count();
+            if (!fait) Offrir("Les voix étaient déjà rangées ainsi.", "D'accord");
+            else Offrir(parlent == nombre ? $"Voix rangées pour {nombre} personne{(nombre > 1 ? "s" : "")}. Ce que tu avais attribué à la main n'a pas bougé." : $"Voix rangées : {parlent} personne{(parlent > 1 ? "s" : "")} au lieu de {nombre}, d'après l'enregistrement et tes propres corrections.", "D'accord", "Annuler", Annuler);
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException) { Rate(x); }
+    }
+
+    void ReunirAvec(Fiche f)
+    {
+        if (Reunion.Ouvrir(f.Dossier) is not { } autre) return;
+        FinirLaSaisie(); EnregistrerLesNotes();
+        var (a, b) = Reunion.Date <= autre.Date ? (Reunion, autre) : (autre, Reunion);
+        if (!Confirmer($"Mettre « {b.Titre} » ({b.Date:HH'h'mm}) à la suite de « {a.Titre} » ({a.Date:HH'h'mm}) ?\n\nIl n'y aura plus qu'une transcription, son compris. Les deux d'origine iront à la Corbeille.")) return;
+        Refaire("Tiron réunit les deux transcriptions.", (racine, avance, arret) => [Atelier.Reunir(racine, Reunion, autre, avance, arret)], [Reunion, autre], "Les deux n'en font plus qu'une. Celles d'origine sont à la Corbeille.");
+    }
+
+    void Separer(Replique r, int position)
+    {
+        FinirLaSaisie(); EnregistrerLesNotes();
+        (Reunion Avant, Reunion Apres, double Instant)? x;
+        lock (Reunion) x = Reunion.Repliques.IndexOf(r) is >= 0 and var i ? Assemblage.Separer(Reunion, i, position) : null;
+        if (x is not { } deux) { Offrir("La transcription commence déjà ici.", "D'accord"); return; }
+        if (!Confirmer($"Séparer à {Reunion.Heure(deux.Instant)} ?\n\nLa suite deviendra une autre transcription, avec sa part du son. Les notes, les invités et l'ordre du jour restent avec la première. L'originale ira à la Corbeille.")) return;
+        Refaire("Tiron sépare les deux réunions.", (racine, avance, arret) => Atelier.Separer(racine, Reunion, deux, avance, arret), [Reunion], $"Séparée à {Reunion.Heure(deux.Instant)}. La suite est dans la liste, sous le nom « {deux.Apres.Titre} ».");
+    }
+
+    bool Confirmer(string quoi) => MessageBox.Show(_fenetre, quoi, "Tiron", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+
+    void Refaire(string quoi, Func<string, IProgress<double>, CancellationToken, List<Reunion>> travail, Reunion[] anciennes, string apres)
+    {
+        Arreter(); _lecteur.Close(); _lecteurOuvert = false;
+        var racine = Reglages.Actuels.Dossier;
+        try { if (FenetreTravail.Faire(_fenetre, quoi, (avance, arret) => travail(racine, avance, arret)) is { } neuves) _fenetre.Remplacer(anciennes, neuves, apres); }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException) { Rate(x); }
+    }
+
+    void Rate(Exception x) { Emplacements.Noter(x); MessageBox.Show(_fenetre, $"Impossible pour l'instant, et rien n'a changé :\n\n{x.Message}", "Tiron", MessageBoxButton.OK, MessageBoxImage.Warning); }
 
     void EffacerLeSon()
     {

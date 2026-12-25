@@ -22,7 +22,7 @@ Tiron était le secrétaire de Cicéron. On lui attribue les notes tironiennes, 
 
 Si ton agenda est lisible, la réunion en cours est reconnue : la transcription en reprend le titre, les invités et l'ordre du jour, et tu nommes les voix d'un clic parmi les invités. Outlook classique est lu sur place quand il est ouvert. Le nouvel Outlook, Google, iCloud ou Infomaniak le sont par leur adresse de partage `.ics`, à donner dans les réglages. Si tu l'actives, Tiron reste près de l'horloge et te propose de transcrire les réunions qui commencent, qu'elles soient dans l'agenda ou qu'un appel s'ouvre dans Teams, Zoom ou Discord. Quand l'appel finit, il propose de terminer.
 
-Pendant l'écoute, le texte s'affiche au fil de la parole, et une fenêtre de sous-titres peut rester devant les autres. Ctrl + Alt + M marque un moment important sans quitter ta réunion, et un volet reçoit tes notes. Un bouton coupe ton micro dans Tiron, sans arrêter d'écrire ce que disent les autres. Ensuite, tu corriges, tu nommes les personnes, tu coupes un passage là où la voix change (clic droit dans le texte), tu réécoutes un passage d'un clic, tu cherches dans toutes tes transcriptions, et tu exportes vers Word, texte, Markdown ou sous-titres (SRT, VTT). « Copier pour un compte rendu » ajoute au texte une consigne, que tu peux réécrire, à coller dans l'assistant d'IA de ton choix. Chaque correction s'annule avec Ctrl + Z.
+Pendant l'écoute, le texte s'affiche au fil de la parole, et une fenêtre de sous-titres peut rester devant les autres. Ctrl + Alt + M marque un moment important sans quitter ta réunion, et un volet reçoit tes notes. Un bouton coupe ton micro dans Tiron, sans arrêter d'écrire ce que disent les autres. Ensuite, tu corriges, tu nommes les personnes, tu coupes un passage là où la voix change (clic droit dans le texte), tu réécoutes un passage d'un clic, tu réunis deux transcriptions quand l'appel a coupé ou tu en sépares une en deux, tu cherches dans toutes tes transcriptions, et tu exportes vers Word, texte, Markdown ou sous-titres (SRT, VTT). « Copier pour un compte rendu » ajoute au texte une consigne, que tu peux réécrire, à coller dans l'assistant d'IA de ton choix. Chaque correction s'annule avec Ctrl + Z.
 
 ![Transcription en cours : le texte, un moment marqué, les notes et la phrase provisoire en bas](docs/images/direct-sombre.png)
 
@@ -38,7 +38,7 @@ Les versions suivantes se proposent d'elles-mêmes dans l'application.
 ## Ce qu'il faut savoir
 
 - **Il se trompe parfois.** Environ un mot sur vingt sur une voix claire, davantage dans le bruit ou quand on se coupe la parole. Corrige un nom propre ou un sigle une fois, et il propose de le retenir. [Le détail des mesures](docs/mesures.md).
-- **Deux voix très proches peuvent être confondues.** Un clic sur le nom corrige.
+- **Deux voix très proches peuvent être confondues.** Un clic sur le nom corrige. Si tu dis combien de personnes parlaient, Tiron range les voix à nouveau.
 - **Les invités ne sont pas les présents.** L'agenda dit qui était convié, pas qui est venu ni qui parle : c'est toi qui nommes les voix.
 - **Il ne traduit pas** et n'est réglé que pour le français.
 - **Couper ton micro dans Teams ne le coupe pas ici.** Tiron écoute le micro du PC, pas la réunion : pour un aparté, coupe-le aussi dans Tiron.

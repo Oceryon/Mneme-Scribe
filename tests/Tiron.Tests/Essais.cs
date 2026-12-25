@@ -239,7 +239,7 @@ public class EssaisDeBoutEnBout
 {
     internal static readonly string Dossier = Environment.GetEnvironmentVariable("TIRON_MODELES") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Oceryon", "Tiron", "modeles");
 
-    static async Task<Modeles> ModelesAsync()
+    internal static async Task<Modeles> ModelesAsync()
     {
         var m = new Modeles(Dossier);
         if (!m.Prets && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") await m.TelechargerAsync(null, default);

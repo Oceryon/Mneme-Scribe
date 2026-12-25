@@ -28,7 +28,7 @@ Le bouton du micro, pendant une réunion en ligne, remplace par du silence ce qu
 
 Une écoute oubliée se termine seule après une heure sans un mot. Le délai se change dans les réglages.
 
-Pour distinguer les voix, l'application calcule une empreinte de chaque voix. Elle ne sert que pendant la transcription et n'est jamais écrite sur le disque.
+Pour distinguer les voix, l'application calcule une empreinte de chaque voix. Elle ne sert que pendant la transcription, et n'est jamais écrite sur le disque. Si tu lui demandes ensuite de ranger les voix à nouveau, il la recalcule d'après l'enregistrement, puis l'oublie.
 
 La désinstallation retire l'application et les modèles. Tes transcriptions restent.
 

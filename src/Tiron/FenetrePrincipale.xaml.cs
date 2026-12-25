@@ -194,6 +194,22 @@ public partial class FenetrePrincipale : Window
         Filtrer();
     }
 
+    /// <summary>Les transcriptions du même moment, à six heures près, les plus proches d'abord : celles qu'un appel coupé a pu séparer.</summary>
+    internal List<Fiche> Voisines(Reunion r) =>
+        [.. _fiches.Where(f => f.Dossier != r.Dossier && f.Dossier != _direct?.Reunion.Dossier && (f.Date - r.Date).Duration() < TimeSpan.FromHours(6)).OrderBy(f => (f.Date - r.Date).Duration()).Take(6)];
+
+    /// <summary>Des transcriptions en ont remplacé d'autres : la liste suit, et la première s'ouvre.</summary>
+    internal void Remplacer(Reunion[] anciennes, List<Reunion> neuves, string apres)
+    {
+        _fiches.RemoveAll(f => anciennes.Any(r => r.Dossier == f.Dossier && !Directory.Exists(r.Dossier)));
+        _fiches.AddRange(neuves.Select(Fiche.De));
+        var page = new PageTranscription(this, neuves[0], null);
+        Aller(page);
+        Filtrer();
+        // Windows peut refuser la Corbeille : un fichier ouvert ailleurs, un disque sans Corbeille.
+        page.Offrir(anciennes.Any(r => Directory.Exists(r.Dossier)) ? "C'est fait, mais l'original n'a pas pu aller à la Corbeille : il est toujours dans la liste." : apres, "D'accord");
+    }
+
     // ---- Le direct ----
 
     internal bool Occupe => _direct is not null;

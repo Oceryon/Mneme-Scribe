@@ -59,6 +59,12 @@ public sealed class Reunion
     [JsonIgnore] public string Dossier { get; set; } = "";
     [JsonIgnore] public string? CheminAudio => Audio is null ? null : Path.Combine(Dossier, Audio) is var c && File.Exists(c) ? c : null;
 
+    /// <summary>Une copie que l'on peut changer sans toucher à celle-ci.</summary>
+    public Reunion Copie() => JsonSerializer.Deserialize<Reunion>(JsonSerializer.Serialize(this, Options), Options)!;
+
+    /// <summary>Son enregistré par Tiron, micro à gauche et son du PC à droite s'il y a deux voies.</summary>
+    [JsonIgnore] public bool SonDeTiron => Audio?.StartsWith("enregistrement.", StringComparison.Ordinal) == true;
+
     /// <summary>Reprend ce que l'agenda sait de cette réunion.</summary>
     public void Reprendre(Agenda.RendezVous r)
     {

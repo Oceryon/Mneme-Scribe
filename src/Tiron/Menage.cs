@@ -9,7 +9,7 @@ static class Menage
 {
     /// <summary>Vrai si cet enregistrement a dépassé le délai. Le fichier d'origine d'une transcription de fichier n'est pas à nous.</summary>
     public static bool Concerne(Reunion r, int jours, DateTime maintenant) =>
-        jours > 0 && !r.EnCours && r.Audio?.StartsWith("enregistrement.", StringComparison.Ordinal) == true && r.CheminAudio is not null && r.Date.AddDays(jours) < maintenant;
+        jours > 0 && !r.EnCours && r.SonDeTiron && r.CheminAudio is not null && r.Date.AddDays(jours) < maintenant;
 
     public static int Compter(string racine, int jours) => jours <= 0 || !Directory.Exists(racine) ? 0
         : Directory.EnumerateDirectories(racine).Select(Reunion.Ouvrir).Count(r => r is not null && Concerne(r, jours, DateTime.Now));

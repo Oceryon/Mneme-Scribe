@@ -98,11 +98,62 @@ public sealed class Regroupement(float seuil = Regroupement.Seuil)
         var groupes = indices.Count <= Limite
             ? indices.Select(i => new List<int> { i }).ToList()
             : [.. indices.GroupBy(i => _passages[i].Voix).Select(g => g.ToList())];
-        var n = groupes.Count;
-        var sommes = groupes.Select(g => Somme(g)).ToList();
+        foreach (var (a, b) in Rapprochements([.. groupes.Select(g => Somme(g))], [.. groupes.Select(g => g.Count)], seuil)) { groupes[a].AddRange(groupes[b]); groupes[b] = []; }
+        return [.. groupes.Where(g => g.Count > 0)];
+    }
+
+    /// <summary>
+    /// Range des passages en ce nombre de voix, ou moins s'il ne s'en trouve pas tant. Rend le groupe de chacun.
+    /// On va au bout des rapprochements, puis on s'arrête au dernier moment où il restait autant de voix qui comptent :
+    /// les bribes et les bruits, qui ne ressemblent à rien, ne prennent ainsi la place de personne.
+    /// </summary>
+    public static int[] EnGroupes(IReadOnlyList<(float[] Empreinte, double Duree)> passages, int nombre)
+    {
+        var place = new int[passages.Count];
+        var surs = Enumerable.Range(0, passages.Count).Where(i => passages[i].Duree >= DureeSure).ToList();
+        if (nombre <= 1 || surs.Count == 0) return place;
+        const int Limite = 1500;
+        var groupes = surs.Select(i => new List<int> { i }).ToList();
+        if (surs.Count > Limite)
+        {
+            // Trop long pour tout comparer : une première passe au fil de l'eau, exigeante, ne réunit que ce qui se ressemble beaucoup.
+            var debut = new Regroupement(0.6f);
+            groupes = [.. surs.GroupBy(i => debut.Ajouter(passages[i].Empreinte, passages[i].Duree)).Select(g => g.ToList())];
+        }
+        double Temps(IEnumerable<int> g) => g.Sum(i => passages[i].Duree);
+        var compte = Math.Max(4, Temps(surs) / 200);
+        var ordre = Rapprochements([.. groupes.Select(g => Total(g.Select(i => passages[i].Empreinte)))], [.. groupes.Select(g => g.Count)], float.MinValue);
+        var temps = groupes.Select(Temps).ToArray();
+        int voix = temps.Count(t => t >= compte), arret = 0, mieux = voix <= nombre ? voix : 0;
+        for (var i = 0; i < ordre.Count; i++)
+        {
+            var (a, b) = ordre[i];
+            voix -= (temps[a] >= compte ? 1 : 0) + (temps[b] >= compte ? 1 : 0);
+            temps[a] += temps[b]; temps[b] = 0;
+            if (temps[a] >= compte) voix++;
+            if (voix <= nombre && voix >= mieux) (mieux, arret) = (voix, i + 1);
+        }
+        foreach (var (a, b) in ordre.Take(arret)) { groupes[a].AddRange(groupes[b]); groupes[b] = []; }
+        groupes = [.. groupes.Where(g => g.Count > 0).OrderByDescending(Temps).Take(Math.Max(1, mieux))];
+        var centres = groupes.Select((g, n) => (Normer(Total(g.Select(i => passages[i].Empreinte))), n)).ToList();
+        var deja = groupes.SelectMany((g, n) => g.Select(i => (i, n))).ToDictionary(x => x.i, x => x.n);
+        for (var i = 0; i < place.Length; i++)
+        {
+            if (deja.TryGetValue(i, out var n)) { place[i] = n; continue; }
+            var (qui, proche) = Proche(passages[i].Empreinte, centres);
+            place[i] = proche < Seuil / 2 && i > 0 ? place[i - 1] : Math.Max(qui, 0);
+        }
+        return place;
+    }
+
+    /// <summary>Les rapprochements à faire, dans l'ordre : à chaque fois, les deux groupes les plus proches, le second rejoignant le premier.</summary>
+    static List<(int, int)> Rapprochements(float[][] sommes, int[] effectifs, float seuil)
+    {
+        var faits = new List<(int, int)>();
+        var n = sommes.Length;
         var vivant = Enumerable.Repeat(true, n).ToArray();
         // Ressemblance moyenne entre deux groupes : produit des sommes, divisé par les effectifs.
-        float Entre(int a, int b) => Produit(sommes[a], sommes[b]) / (groupes[a].Count * (float)groupes[b].Count);
+        float Entre(int a, int b) => Produit(sommes[a], sommes[b]) / (effectifs[a] * (float)effectifs[b]);
         var meilleur = new (int Autre, float Score)[n];
         void Chercher(int a)
         {
@@ -116,20 +167,26 @@ public sealed class Regroupement(float seuil = Regroupement.Seuil)
             for (var i = 0; i < n; i++) if (vivant[i] && meilleur[i].Autre >= 0 && (a < 0 || meilleur[i].Score > meilleur[a].Score)) a = i;
             if (a < 0 || meilleur[a].Score < seuil) break;
             var b = meilleur[a].Autre;
-            groupes[a].AddRange(groupes[b]);
+            faits.Add((a, b));
+            effectifs[a] += effectifs[b];
             for (var i = 0; i < sommes[a].Length; i++) sommes[a][i] += sommes[b][i];
             vivant[b] = false;
             for (var i = 0; i < n; i++) if (vivant[i] && (i == a || meilleur[i].Autre == a || meilleur[i].Autre == b)) Chercher(i);
                 else if (vivant[i] && Entre(i, a) is var s && s > meilleur[i].Score) meilleur[i] = (a, s);
         }
-        return [.. groupes.Where((_, i) => vivant[i])];
+        return faits;
     }
 
     float[] Somme(IEnumerable<int> indices)
     {
-        var s = new float[_passages[0].Empreinte.Length];
-        foreach (var i in indices) for (var k = 0; k < s.Length; k++) s[k] += _passages[i].Empreinte[k];
-        return s;
+        return Total(indices.Select(i => _passages[i].Empreinte));
+    }
+
+    static float[] Total(IEnumerable<float[]> empreintes)
+    {
+        float[]? s = null;
+        foreach (var e in empreintes) { s ??= new float[e.Length]; for (var k = 0; k < s.Length; k++) s[k] += e[k]; }
+        return s!;
     }
 
     float[] Centre(IEnumerable<int> indices) => Normer(Somme(indices));
