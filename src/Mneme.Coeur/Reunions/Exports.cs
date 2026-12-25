@@ -18,9 +18,19 @@ public static class Exports
     static string SousTitre(Reunion r) =>
         $"{r.Date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", CultureInfo.GetCultureInfo("fr-FR"))}, {Reunion.Heure(r.Duree)}";
 
+    /// <summary>Ce que l'agenda a apporté : « Invités » et non « Présents », personne n'a fait l'appel.</summary>
+    static IEnumerable<(string Quoi, string Texte)> Contexte(Reunion r)
+    {
+        if (r.Lieu.Length > 0) yield return ("Lieu", r.Lieu);
+        if (r.Invites.Count > 0) yield return ("Invités", string.Join(", ", r.Invites));
+        if (r.OrdreDuJour.Length > 0) yield return ("Ordre du jour", r.OrdreDuJour);
+    }
+
     public static string Texte(Reunion r)
     {
-        var s = new StringBuilder().AppendLine(r.Titre).AppendLine(SousTitre(r)).AppendLine();
+        var s = new StringBuilder().AppendLine(r.Titre).AppendLine(SousTitre(r));
+        foreach (var (quoi, t) in Contexte(r)) s.AppendLine($"{quoi} : {(t.Contains('\n') ? "\r\n" + t.ReplaceLineEndings("\r\n") : t)}");
+        s.AppendLine();
         foreach (var (nom, debut, texte) in r.Tours()) s.AppendLine($"[{Reunion.Heure(debut)}] {nom} : {texte}").AppendLine();
         return s.ToString();
     }
@@ -28,6 +38,7 @@ public static class Exports
     public static string Markdown(Reunion r)
     {
         var s = new StringBuilder().AppendLine($"# {Echapper(r.Titre)}").AppendLine().AppendLine(SousTitre(r)).AppendLine();
+        foreach (var (quoi, t) in Contexte(r)) s.AppendLine($"**{quoi}** : {(t.Contains('\n') ? "\r\n\r\n" : "")}{Echapper(t).ReplaceLineEndings("  \r\n")}").AppendLine();
         foreach (var (nom, debut, texte) in r.Tours()) s.AppendLine($"**{Echapper(nom)}** ({Reunion.Heure(debut)}) : {Echapper(texte)}").AppendLine();
         return s.ToString();
     }
@@ -116,15 +127,27 @@ public static class Exports
             // Un caractère de contrôle collé dans une correction rendrait le document illisible pour Word.
             x.WriteString(new string([.. texte.Where(c => XmlConvert.IsXmlChar(c) || char.IsSurrogate(c))])); x.WriteEndElement(); x.WriteEndElement();
         }
+        void Retour() { x.WriteStartElement("r", W); x.WriteElementString("br", W, null); x.WriteEndElement(); }
         x.WriteStartDocument(true);
         x.WriteStartElement("w", "document", W); x.WriteStartElement("body", W);
         x.WriteStartElement("p", W); x.WriteStartElement("pPr", W); x.WriteStartElement("pStyle", W); x.WriteAttributeString("val", W, "Titre1"); x.WriteEndElement(); x.WriteEndElement(); Bout(r.Titre); x.WriteEndElement();
         x.WriteStartElement("p", W); Bout(SousTitre(r), couleur: "666666"); x.WriteEndElement();
+        foreach (var (quoi, t) in Contexte(r))
+        {
+            x.WriteStartElement("p", W); Bout(quoi + " : ", gras: true);
+            var lignes = t.Split('\n');
+            for (var i = 0; i < lignes.Length; i++)
+            {
+                if (i > 0 || lignes.Length > 1) Retour();
+                Bout(lignes[i]);
+            }
+            x.WriteEndElement();
+        }
         foreach (var (nom, debut, texte) in r.Tours())
         {
             x.WriteStartElement("p", W);
             Bout(nom, gras: true); Bout($"  {Reunion.Heure(debut)}", couleur: "888888");
-            x.WriteStartElement("r", W); x.WriteElementString("br", W, null); x.WriteEndElement();
+            Retour();
             Bout(texte); x.WriteEndElement();
         }
         x.WriteEndElement(); x.WriteEndElement(); x.WriteEndDocument();

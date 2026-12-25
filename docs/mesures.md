@@ -23,6 +23,10 @@ Le son est découpé aux silences avant d'être transcrit. Aux réglages habitue
 
 Cent secondes de bruit blanc, de bruit rose et de son pur ne produisent aucun texte.
 
+## Orthographe des noms d'invités
+
+Seul un mot déjà écrit avec une majuscule, en pleine phrase et de même prononciation qu'un nom d'invité, est remplacé. Avec 247 noms et prénoms courants déclarés d'un coup, les 332 phrases différentes de FLEURS (8 399 mots, 287 noms propres en pleine phrase) ne subissent aucun remplacement à tort.
+
 ## Vitesse
 
 - Fichier : 16 à 25 fois plus vite que l'écoute, avec 4 fils. Un dialogue répété pendant 45 minutes a été transcrit en 2 min 47, le PC faisant autre chose en même temps.

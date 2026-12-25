@@ -2,7 +2,9 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Microsoft.Win32;
+using Mneme.Agenda;
 using Mneme.Audio;
 using Mneme.Parole;
 
@@ -12,13 +14,59 @@ public partial class Accueil : UserControl
 {
     readonly FenetrePrincipale _fenetre;
     CancellationTokenSource? _telechargement;
-    bool _parCode;
+    readonly DispatcherTimer _horloge = new() { Interval = TimeSpan.FromMinutes(1) };
+    Task<Lecture>? _lecture;
+    RendezVous? _choisie;
+    bool _parCode, _choisieALaMain;
 
     public Accueil(FenetrePrincipale fenetre)
     {
         InitializeComponent();
         _fenetre = fenetre;
+        // L'accueil reste souvent ouvert : la réunion proposée suit l'heure.
+        _horloge.Tick += (_, _) => _ = ChercherLaReunionAsync();
+        IsVisibleChanged += (_, _) => _horloge.IsEnabled = IsVisible;
         Actualiser();
+    }
+
+    // ---- La réunion de l'agenda ----
+
+    async Task ChercherLaReunionAsync()
+    {
+        var voulus = Agendas.Voulus;
+        Reunions.Visibility = ReunionTexte.Visibility = voulus ? Visibility.Visible : Visibility.Collapsed;
+        if (!voulus) { _lecture = null; Reunions.ItemsSource = null; return; }
+        if (Reunions.ItemsSource is null) Poser([new("Lecture de l'agenda…", null)], null);
+        var l = await (_lecture = Agendas.LireAsync(DateTime.Today));
+        // Un choix fait à la main tient tant que la réunion est encore là.
+        var choisie = _choisieALaMain ? l.Reunions.FirstOrDefault(r => r == _choisie || r.Titre == _choisie?.Titre && r.Debut == _choisie.Debut) : RendezVous.EnCours(l.Reunions, DateTime.Now);
+        var rien = l.Reunions.Count > 0 ? "Aucune" : l.Soucis.Count > 0 ? $"Aucune. {l.Soucis[0]}" : "Aucune aujourd'hui";
+        Poser([new(rien, null), .. l.Reunions.Select(r => new Ligne(Agendas.Decrire(r), r))], choisie);
+    }
+
+    void Poser(List<Ligne> lignes, RendezVous? choisie)
+    {
+        _parCode = true;
+        Reunions.ItemsSource = lignes;
+        Reunions.SelectedItem = lignes.Find(x => x.Reunion is not null && ReferenceEquals(x.Reunion, choisie)) ?? lignes[0];
+        _choisie = choisie;
+        _parCode = false;
+    }
+
+    void ReunionChoisie(object s, SelectionChangedEventArgs e)
+    {
+        if (_parCode || Reunions.SelectedItem is not Ligne l) return;
+        (_choisie, _choisieALaMain) = (l.Reunion, true);
+    }
+
+    /// <summary>La réunion à associer à la transcription qui commence ; attend l'agenda s'il est encore en lecture.</summary>
+    internal async Task<RendezVous?> ReunionAsync()
+    {
+        if (_lecture is { IsCompleted: false } enCours && !_choisieALaMain) return RendezVous.EnCours((await enCours).Reunions, DateTime.Now);
+        // L'accueil a pu rester ouvert depuis tout à l'heure : ce qu'il proposait seul est revu à l'heure qu'il est.
+        var choix = _choisieALaMain ? _choisie : _lecture is { IsCompletedSuccessfully: true } l ? RendezVous.EnCours(l.Result.Reunions, DateTime.Now) : null;
+        _choisieALaMain = false;
+        return choix;
     }
 
     internal void Actualiser()
@@ -29,6 +77,7 @@ public partial class Accueil : UserControl
         Remplir(Sorties, Captation.Sorties, r.Sortie);
         Seul.IsChecked = r.SeulAuMicro; Garder.IsChecked = r.GarderLeSon;
         _parCode = false;
+        _ = ChercherLaReunionAsync();
         var prets = Emplacements.Modeles.Prets;
         Modele.Visibility = prets ? Visibility.Collapsed : Visibility.Visible;
         Cartes.IsEnabled = prets && !_fenetre.Occupe;

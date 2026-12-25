@@ -29,7 +29,7 @@ sealed class Fiche : INotifyPropertyChanged
         {
             Titre = r.Titre.Length > 0 ? r.Titre : "Sans titre";
             Detail = r.EnCours ? "En cours…" : $"{Date:dd/MM/yyyy HH'h'mm} · {Duree(r.Duree)}";
-            Texte = Recherches.Aplatir(Titre + "\n" + string.Join("\n", r.Repliques.Select(x => x.Texte)) + "\n" + string.Join("\n", r.Locuteurs.Select(l => l.Nom)));
+            Texte = Recherches.Aplatir(Titre + "\n" + string.Join("\n", r.Repliques.Select(x => x.Texte)) + "\n" + string.Join("\n", r.Locuteurs.Select(l => l.Nom).Concat(r.Invites)) + "\n" + r.Lieu + "\n" + r.OrdreDuJour);
         }
         PropertyChanged?.Invoke(this, new(null));
     }
@@ -147,6 +147,7 @@ public partial class FenetrePrincipale : Window
             return;
         }
         var page = _direct = new PageTranscription(this, e.Reunion, e);
+        if (genre != Genre.Fichier) _ = AssocierAsync(e, page);
         Rafraichir(e.Reunion);
         Aller(page);
         Filtrer();
@@ -157,6 +158,21 @@ public partial class FenetrePrincipale : Window
             MessageBox.Show(this, $"La transcription n'a pas pu démarrer :\n\n{x.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             await page.TerminerAsync();
         }
+    }
+
+    /// <summary>Donne à la transcription le titre, les invités et l'ordre du jour de la réunion de l'agenda, dès qu'il est lu.</summary>
+    async Task AssocierAsync(Enregistreur e, PageTranscription page)
+    {
+        var titre = e.Reunion.Titre;
+        if (await _accueil.ReunionAsync() is not { } r) return;
+        lock (e.Reunion)
+        {
+            var saisi = e.Reunion.Titre;
+            e.Reunion.Reprendre(r);
+            // Un titre écrit pendant que l'agenda se lisait compte plus que le sien.
+            if (saisi != titre) e.Reunion.Titre = saisi;
+        }
+        page.DetailsChanges();
     }
 
     internal void DirectTermine(PageTranscription page)

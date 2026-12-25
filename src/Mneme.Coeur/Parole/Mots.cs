@@ -46,3 +46,58 @@ public sealed class Corrections
         return texte;
     }
 }
+
+/// <summary>
+/// Rend aux invités l'orthographe de leur nom : le modèle entend « Stéfane » ou « Mathieu », l'agenda sait que c'est
+/// « Stéphane » et « Matthieu ». Ne touche qu'à un mot déjà pris pour un nom (une majuscule en pleine phrase) et qui se
+/// prononce exactement pareil : mieux vaut laisser une faute que d'en ajouter une.
+/// </summary>
+public sealed partial class Homophones
+{
+    readonly Dictionary<string, string> _parSon = [];
+
+    public Homophones(IEnumerable<string> noms)
+    {
+        var doubles = new HashSet<string>();
+        foreach (var mot in noms.SelectMany(n => n.Split((char[])[' ', '-'], StringSplitOptions.RemoveEmptyEntries)).Where(m => m.Length >= 4 && char.IsUpper(m[0])).Distinct())
+        {
+            var son = Son(mot);
+            // Un Mathieu et un Matthieu autour de la table : impossible de savoir duquel on parle.
+            if (son.Length >= 3 && !_parSon.TryAdd(son, mot)) doubles.Add(son);
+        }
+        foreach (var d in doubles) _parSon.Remove(d);
+    }
+
+    public string Appliquer(string texte) => _parSon.Count == 0 ? texte : NomEnPleinePhrase().Replace(texte, m => _parSon.GetValueOrDefault(Son(m.Value), m.Value));
+
+    /// <summary>Une écriture commune à ce qui s'entend pareil en français.</summary>
+    internal static string Son(string mot)
+    {
+        var s = SansAccents(mot.ToLowerInvariant());
+        foreach (var (de, vers) in Regles) s = de.Replace(s, vers);
+        return s;
+    }
+
+    static string SansAccents(string s)
+    {
+        var t = new System.Text.StringBuilder();
+        // L'accent aigu ou grave s'entend : « é » et « è » se rejoignent, le « e » nu reste à part.
+        foreach (var c in s.Normalize(System.Text.NormalizationForm.FormC))
+            t.Append(c switch { 'é' or 'è' or 'ê' or 'ë' => 'E', 'ç' => 's', 'œ' => 'e', _ => c.ToString().Normalize(System.Text.NormalizationForm.FormD)[0] });
+        return t.ToString();
+    }
+
+    static readonly (Regex De, string Vers)[] Regles =
+    [
+        (new("ph"), "f"), (new("sch|sh|ch"), "C"), (new("th"), "t"), (new("h"), ""), (new("y"), "i"),
+        (new("(?:ault|aud|aut)$|eaux?|aux?"), "o"), (new("ai|ei"), "E"),
+        (new("qu|q|ck"), "k"), (new("c(?=[eiE])"), "s"), (new("c"), "k"), (new("g(?=[eiE])"), "j"), (new("gu(?=[eiE])"), "g"),
+        (new(@"(.)\1"), "$1"), (new("(?<=[aeiouE])s(?=[aeiouE])"), "z"),
+        // Les voyelles nasales : sans elles, Martine et Martin, Yvonne et Yvon seraient le même nom.
+        (new("(?:en|em|an|am)(?![aeiouE])"), "A"), (new("(?:[Eiu][nm])(?![aeiouE])"), "I"), (new("o[nm](?![aeiouE])"), "O"),
+        (new("e?[tdxszp]?$"), "")
+    ];
+
+    // Ni en tête de phrase, où la majuscule ne dit rien (« Clair et net » n'est pas « Claire »).
+    [GeneratedRegex(@"(?<=[\p{Ll}\p{N},;:] )\p{Lu}[\p{L}]{2,}")] private static partial Regex NomEnPleinePhrase();
+}

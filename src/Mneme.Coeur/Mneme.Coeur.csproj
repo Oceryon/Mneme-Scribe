@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Mneme</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
+    <PackageReference Include="Ical.Net" Version="5.2.4" />
     <PackageReference Include="NAudio" Version="3.4.0" />
     <InternalsVisibleTo Include="Mneme.Tests" />
   </ItemGroup>

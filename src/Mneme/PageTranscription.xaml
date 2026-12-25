@@ -38,7 +38,8 @@
 <TextBox x:Name="Chercher" ToolTip="Chercher dans cette transcription (Ctrl + F), Entrée pour la suivante" AutomationProperties.Name="Chercher dans cette transcription" TextChanged="ChercherChange" KeyDown="ToucheDeRecherche" />
 <TextBlock><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Indice}"><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=Chercher}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
 </Grid>
-                <Button Style="{StaticResource BoutonNu}" Margin="8,0,0,0" ToolTip="Copier tout le texte" AutomationProperties.Name="Copier" Click="Copier"><TextBlock x:Name="CopierIcone" Style="{StaticResource Icone}" Text="&#xE8C8;" /></Button>
+                <Button Style="{StaticResource BoutonNu}" Margin="8,0,0,0" ToolTip="La réunion : invités, lieu, ordre du jour" AutomationProperties.Name="La réunion" Click="Details"><TextBlock Style="{StaticResource Icone}" Text="&#xE946;" /></Button>
+                <Button Style="{StaticResource BoutonNu}" ToolTip="Copier tout le texte" AutomationProperties.Name="Copier" Click="Copier"><TextBlock x:Name="CopierIcone" Style="{StaticResource Icone}" Text="&#xE8C8;" /></Button>
                 <Button Style="{StaticResource BoutonNu}" ToolTip="Exporter : Word, texte, Markdown, sous-titres" AutomationProperties.Name="Exporter" Click="Exporter"><TextBlock Style="{StaticResource Icone}" Text="&#xEDE1;" /></Button>
                 <Button Style="{StaticResource BoutonNu}" ToolTip="Plus" AutomationProperties.Name="Plus" Click="Plus"><TextBlock Style="{StaticResource Icone}" Text="&#xE712;" /></Button>
             </StackPanel>

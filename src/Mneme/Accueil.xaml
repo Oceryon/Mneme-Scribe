@@ -46,13 +46,15 @@
 
             <Grid x:Name="Options" Margin="0,14,14,0">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                <TextBlock Text="Micro" VerticalAlignment="Center" Margin="0,0,18,0" />
-                <ComboBox x:Name="Micros" Grid.Column="1" HorizontalAlignment="Left" MinWidth="380" DisplayMemberPath="Nom" SelectionChanged="PeripheriqueChoisi" AutomationProperties.Name="Micro" />
-                <TextBlock Grid.Row="1" Text="Son du PC" VerticalAlignment="Center" Margin="0,8,18,0" />
-                <ComboBox x:Name="Sorties" Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" HorizontalAlignment="Left" MinWidth="380" DisplayMemberPath="Nom" SelectionChanged="PeripheriqueChoisi" AutomationProperties.Name="Son du PC" ToolTip="La sortie où joue ta réunion, si ce n'est pas celle de Windows" />
-                <CheckBox x:Name="Seul" Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Content="Il n'y a que moi devant ce micro pendant les réunions en ligne" Click="OptionChangee" />
-                <CheckBox x:Name="Garder" Grid.Row="3" Grid.Column="1" Margin="0,2,0,0" Content="Garder aussi l'enregistrement audio, pour réécouter" Click="OptionChangee" />
+                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                <TextBlock x:Name="ReunionTexte" Text="Réunion" VerticalAlignment="Center" Margin="0,0,18,8" />
+                <ComboBox x:Name="Reunions" Grid.Column="1" Margin="0,0,0,8" HorizontalAlignment="Left" MinWidth="380" MaxWidth="600" DisplayMemberPath="Texte" SelectionChanged="ReunionChoisie" AutomationProperties.Name="Réunion" ToolTip="Son titre, ses invités et son ordre du jour accompagneront la transcription" />
+                <TextBlock Grid.Row="1" Text="Micro" VerticalAlignment="Center" Margin="0,0,18,0" />
+                <ComboBox x:Name="Micros" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" MinWidth="380" DisplayMemberPath="Nom" SelectionChanged="PeripheriqueChoisi" AutomationProperties.Name="Micro" />
+                <TextBlock Grid.Row="2" Text="Son du PC" VerticalAlignment="Center" Margin="0,8,18,0" />
+                <ComboBox x:Name="Sorties" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" HorizontalAlignment="Left" MinWidth="380" DisplayMemberPath="Nom" SelectionChanged="PeripheriqueChoisi" AutomationProperties.Name="Son du PC" ToolTip="La sortie où joue ta réunion, si ce n'est pas celle de Windows" />
+                <CheckBox x:Name="Seul" Grid.Row="3" Grid.Column="1" Margin="0,10,0,0" Content="Il n'y a que moi devant ce micro pendant les réunions en ligne" Click="OptionChangee" />
+                <CheckBox x:Name="Garder" Grid.Row="4" Grid.Column="1" Margin="0,2,0,0" Content="Garder aussi l'enregistrement audio, pour réécouter" Click="OptionChangee" />
             </Grid>
 
             <TextBlock Style="{StaticResource Discret}" Margin="0,24,14,0" FontSize="12.5" Text="Préviens les autres avant de commencer : enregistrer une conversation privée sans l'accord de ceux qui parlent est un délit (article 226-1 du Code pénal)." />

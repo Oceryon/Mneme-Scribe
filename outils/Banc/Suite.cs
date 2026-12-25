@@ -18,6 +18,20 @@ static class Suite
         return m.Prets ? 0 : 1;
     }
 
+    /// <summary>Compte ce qui est lu dans un agenda, trente jours en arrière (ou le nombre donné) et trente en avant : rien de son contenu ne s'affiche.</summary>
+    public static async Task<int> Agenda(string? adresse)
+    {
+        var jours = int.TryParse(adresse, out var j) ? j : 30;
+        if (j > 0) adresse = null;
+        var (debut, fin, chrono) = (DateTime.Today.AddDays(-jours), DateTime.Today.AddDays(30), Stopwatch.StartNew());
+        var lus = adresse is null ? await Mneme.Agenda.Outlook.LireAsync(debut, fin) : await Mneme.Agenda.Ics.LireAsync(Mneme.Agenda.Ics.Adresse(adresse)!, debut, fin);
+        if (lus is null) { Console.WriteLine("Outlook classique est fermé ou absent."); return 1; }
+        Console.WriteLine($"{lus.Count} rendez-vous en {chrono.ElapsedMilliseconds} ms : {lus.Count(r => r.JourneeEntiere)} sur la journée, {lus.Count(r => r.Invites.Count > 0)} avec invités ({lus.Sum(r => r.Invites.Count)} en tout), {lus.Count(r => r.Lieu.Length > 0)} avec lieu, {lus.Count(r => r.Description.Length > 0)} avec description, {lus.Count(r => r.Ecarte)} écartés, {lus.Count(r => r.Debut < debut || r.Debut >= fin)} commencés hors période, {lus.Count(r => r.Titre.Length == 0)} sans titre");
+        foreach (var h in lus.Where(r => !r.JourneeEntiere).GroupBy(r => r.Debut.Hour).OrderBy(g => g.Key)) Console.Write($"{h.Key}h:{h.Count()} ");
+        Console.WriteLine();
+        return 0;
+    }
+
     /// <summary>La chaîne complète de l'application, sur un fichier.</summary>
     public static int Fichier(string modeles, string fichier)
     {

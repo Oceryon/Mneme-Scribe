@@ -12,7 +12,7 @@ New-Item -ItemType Junction "$donnees\modeles" -Target $Modeles | Out-Null
 $env:MNEME_DONNEES = $donnees
 $exe = (Get-ChildItem "$PSScriptRoot\..\src\Mneme\bin" -Recurse -Filter MnemeScribe.exe | Sort-Object LastWriteTime)[-1].FullName
 foreach ($theme in 'clair', 'sombre') {
-    @{ Theme = $theme; ChercherLesVersions = $false } | ConvertTo-Json | Set-Content "$donnees\reglages.json" -Encoding utf8
+    @{ Theme = $theme; ChercherLesVersions = $false; LireOutlook = $false } | ConvertTo-Json | Set-Content "$donnees\reglages.json" -Encoding utf8
     $p = Start-Process $exe -PassThru
     try {
         $f = Get-Fenetre $p 'Mnémé*'; Start-Sleep 2

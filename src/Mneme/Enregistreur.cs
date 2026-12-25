@@ -88,7 +88,18 @@ sealed partial class Enregistreur : IDisposable
             _avant.Clear();
             _session = session;
         }
+        Connaitre();
         if (_fichier is not null) _ = Task.Run(() => LireLeFichier(session));
+    }
+
+    /// <summary>À appeler quand les invités changent : la suite en tient compte.</summary>
+    public void Connaitre()
+    {
+        var r = Reglages.Actuels;
+        List<string> autres;
+        lock (Reunion) autres = [.. Reunion.Invites.Where(i => !i.Equals(r.MonNom, StringComparison.CurrentCultureIgnoreCase))];
+        Session? s; lock (_verrou) s = _session;
+        s?.Connaitre(autres, Genre == Genre.EnLigne && r.SeulAuMicro);
     }
 
     void LireLeFichier(Session session)

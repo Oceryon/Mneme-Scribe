@@ -17,6 +17,8 @@ Ils sont redistribués sans modification, sous d'autres noms de fichiers.
 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Xiaomi Corporation et contributeurs | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Microsoft Corporation | MIT |
 | [NAudio](https://github.com/naudio/NAudio) | Mark Heath et contributeurs | MIT |
+| [Ical.Net](https://github.com/ical-org/ical.net) | Rian Stockbower et contributeurs | MIT |
+| [Noda Time](https://nodatime.org) | The Noda Time Authors | Apache 2.0 |
 | [Velopack](https://github.com/velopack/velopack) | Velopack Ltd. et contributeurs | MIT |
 | [.NET](https://github.com/dotnet/runtime) et [WPF](https://github.com/dotnet/wpf) | .NET Foundation et contributeurs | MIT |
 

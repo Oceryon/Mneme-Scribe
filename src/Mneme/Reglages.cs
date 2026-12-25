@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Mneme.Parole;
 
@@ -54,6 +55,21 @@ sealed class Reglages
     /// <summary>Une ligne par terme : « ce qui est entendu = ce qu'il faut écrire ».</summary>
     public string Corrections { get; set; } = "";
     public string? DossierDesReunions { get; set; }
+    public bool LireOutlook { get; set; } = true;
+    /// <summary>Adresses des agendas en ligne, chiffrées pour ce compte Windows : qui en a une peut lire l'agenda.</summary>
+    public string? AgendasProteges { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore] public IReadOnlyList<string> Agendas
+    {
+        get
+        {
+            if (AgendasProteges is null) return [];
+            try { return System.Text.Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(AgendasProteges), null, DataProtectionScope.CurrentUser)).Split('\n'); }
+            // Réglages repris d'un autre PC ou d'un autre compte : les adresses sont à redonner.
+            catch (Exception e) when (e is CryptographicException or FormatException) { return []; }
+        }
+        set => AgendasProteges = value.Count == 0 ? null : Convert.ToBase64String(ProtectedData.Protect(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', value)), null, DataProtectionScope.CurrentUser));
+    }
 
     [System.Text.Json.Serialization.JsonIgnore] public string Dossier => DossierDesReunions ?? Emplacements.Reunions;
 

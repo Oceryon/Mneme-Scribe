@@ -3,6 +3,7 @@
 //         Banc direct <dossier des modèles> <fichier audio> <sortie audio> : captation en direct de cette sortie
 //         Banc voix <dossier contenant voix.onnx> <dossier d'extraits « personne_numéro.wav »>
 //         Banc modeles <dossier> : télécharge les modèles avec le code de l'application, et les vérifie
+//         Banc agenda [adresse .ics, ou nombre de jours en arrière] : ce que l'application lit dans Outlook ouvert, ou à cette adresse, sans montrer les contenus
 // Usage : Banc wer <genre> <dossier du modèle> <test.tsv> <dossier des wav> [nombre] [fils] [sauter]
 using System.Diagnostics;
 using System.Text;
@@ -12,6 +13,7 @@ using SherpaOnnx;
 
 Console.OutputEncoding = Encoding.UTF8;
 if (args[0] == "modeles") return await Suite.Modeles(args[1]);
+if (args[0] == "agenda") return await Suite.Agenda(args.ElementAtOrDefault(1));
 if (args[0] == "fichier") return Suite.Fichier(args[1], args[2]);
 if (args[0] == "direct") return Suite.Direct(args[1], args[2], args[3]);
 if (args[0] == "voix") return Suite.Voix(args[1], args[2]);

@@ -20,6 +20,15 @@
                 <TextBox x:Name="Corrections" AcceptsReturn="True" Height="130" VerticalScrollBarVisibility="Auto" Margin="0,0,0,4" AutomationProperties.Name="Mots à corriger" VerticalContentAlignment="Top" />
                 <TextBlock x:Name="Exemple" Style="{StaticResource Discret}" FontSize="12" Margin="0,0,0,20" Text="Exemple : jit si = Jitsi" />
 
+                <TextBlock Text="Agenda" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Discret}" Margin="0,4,0,6" Text="Mnémé y reconnaît la réunion en cours, et en reprend le titre, les invités et l'ordre du jour." />
+                <CheckBox x:Name="LireOutlook" Content="Lire l'agenda d'Outlook quand il est ouvert" />
+                <TextBlock x:Name="OutlookTexte" Style="{StaticResource Discret}" FontSize="12" Margin="28,0,0,10" />
+                <TextBlock Text="Autres agendas, par leur adresse de partage (une par ligne)" />
+                <TextBox x:Name="Adresses" AcceptsReturn="True" Height="64" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Margin="0,6,0,4" VerticalContentAlignment="Top" AutomationProperties.Name="Adresses des agendas" />
+                <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,0,0,8" Text="Google : Paramètres de l'agenda, Intégrer l'agenda, « Adresse secrète au format iCal ». Outlook sur le web et nouvel Outlook : Paramètres, Calendrier, Calendriers partagés, « Publier un calendrier », lien ICS (une entreprise peut l'avoir bloqué). Cette adresse ouvre ton agenda à qui la connaît : elle est gardée chiffrée sur ce PC." />
+                <DockPanel Margin="0,0,0,20"><Button x:Name="BoutonVerifier" Content="Vérifier" Padding="14,6" Click="Verifier" /><TextBlock x:Name="Verdict" Style="{StaticResource Discret}" Margin="12,0,0,0" VerticalAlignment="Center" /></DockPanel>
+
                 <TextBlock Text="Écoute" FontWeight="SemiBold" />
                 <CheckBox x:Name="Echo" Margin="0,4,0,0" Content="Retirer de mon micro ce que jouent les haut-parleurs" />
                 <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="28,0,0,20" Text="Ne sert que sans casque. Windows peut alors baisser le son des autres applications." />

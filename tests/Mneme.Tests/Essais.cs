@@ -237,7 +237,7 @@ public sealed class EssaisDuTelechargement : IDisposable
 /// </summary>
 public class EssaisDeBoutEnBout
 {
-    static readonly string Dossier = Environment.GetEnvironmentVariable("MNEME_MODELES") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mneme", "modeles");
+    internal static readonly string Dossier = Environment.GetEnvironmentVariable("MNEME_MODELES") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mneme", "modeles");
 
     static async Task<Modeles> ModelesAsync()
     {

@@ -119,7 +119,8 @@ public partial class PageTranscription : UserControl
 
             var gens = Reunion.Repliques.Select(r => r.Locuteur).Distinct().Count();
             var personnes = gens > 1 ? $" · {gens} personnes" : "";
-            SousTitre.Text = $"{Reunion.Date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))}{(_direct is null ? $" · {Reunion.Heure(Reunion.Duree)}" : "")}{personnes}";
+            var invites = Reunion.Invites.Count switch { 0 => "", 1 => " · 1 invité", var n => $" · {n} invités" };
+            SousTitre.Text = $"{Reunion.Date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))}{(_direct is null ? $" · {Reunion.Heure(Reunion.Duree)}" : "")}{personnes}{invites}";
         }
         Vide.Visibility = _tours.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Vide.Text = _direct is null ? "Aucune parole n'a été entendue dans cet enregistrement." : _direct.Genre == Genre.Fichier ? "Lecture du fichier…" : _direct.EnPause ? "" : "J'écoute. Le texte s'écrit ici dès que quelqu'un parle.";
@@ -299,9 +300,17 @@ public partial class PageTranscription : UserControl
         List<Locuteur> autres;
         lock (Reunion) autres = [.. Reunion.Locuteurs.Where(l => l.Id != id)];
         var menu = new ContextMenu { PlacementTarget = (UIElement)s };
-        Ajouter(menu, $"Renommer « {nom} »…", () =>
+        // Les invités que personne n'a encore pris pour nom.
+        List<string> libres;
+        lock (Reunion) libres = [.. Agenda.RendezVous.Personnes(Reunion.Invites).Where(i => !Reunion.Locuteurs.Exists(l => l.Nom.Equals(i, StringComparison.CurrentCultureIgnoreCase))).Order(StringComparer.CurrentCultureIgnoreCase)];
+        if (libres.Count > 0)
         {
-            if (Question.Poser(_fenetre, $"Qui est « {nom} » ?", nom) is not { Length: > 0 } neuf || neuf == nom) return;
+            var invite = new MenuItem { Header = $"« {nom} » est l'invité" }; menu.Items.Add(invite);
+            foreach (var i in libres) Ajouter(invite, i, () => Renommer(i));
+        }
+        Ajouter(menu, $"Renommer « {nom} »…", () => { if (Question.Poser(_fenetre, $"Qui est « {nom} » ?", nom) is { Length: > 0 } neuf && neuf != nom) Renommer(neuf); });
+        void Renommer(string neuf)
+        {
             Locuteur? homonyme;
             lock (Reunion)
             {
@@ -310,7 +319,7 @@ public partial class PageTranscription : UserControl
             }
             // Deux voix du même nom sont la même personne, entendue de deux façons.
             if (homonyme is not null) Fusionner(id, homonyme.Id); else Enregistrer();
-        });
+        }
         if (autres.Count > 0)
         {
             var qui = new MenuItem { Header = "Ce passage est de" }; menu.Items.Add(qui);
@@ -357,6 +366,22 @@ public partial class PageTranscription : UserControl
             Reunion.Locuteurs.RemoveAll(l => l.Id == de);
         }
         Enregistrer();
+    }
+
+    void Details(object s, RoutedEventArgs e)
+    {
+        FinirLaSaisie();
+        if (new FenetreDetails(Reunion) { Owner = _fenetre }.ShowDialog() == true) DetailsChanges();
+    }
+
+    /// <summary>Le titre, les invités ou l'ordre du jour ont changé.</summary>
+    internal void DetailsChanges()
+    {
+        Titre.Text = Reunion.Titre;
+        _direct?.Connaitre();
+        Enregistrer();
+        Dessiner();
+        _fenetre.Rafraichir(Reunion);
     }
 
     void TitreChange(object s, KeyboardFocusChangedEventArgs e)

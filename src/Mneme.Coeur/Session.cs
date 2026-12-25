@@ -32,6 +32,8 @@ public sealed class Session : IDisposable
     readonly Corrections _corrections;
     readonly Thread _ecoute, _ecriture;
     readonly WaveFileWriter? _bande;
+    volatile Homophones _invites = new([]);
+    volatile string? _seulAutre;
     bool _plusRien, _abandon;
     double _attente;
 
@@ -55,6 +57,18 @@ public sealed class Session : IDisposable
     public event Action<Voie, string>? Apercu;
     /// <summary>La transcription ne peut pas continuer.</summary>
     public event Action<Exception>? Erreur;
+
+    /// <summary>Les invités connus de l'agenda : leurs noms seront écrits comme il faut, à partir de maintenant.</summary>
+    /// <param name="noms">Les noms, sans celui de la personne.</param>
+    /// <param name="enTeteATete">Vrai si la seule voix attendue du PC est celle de l'unique invité : elle portera son nom d'emblée.</param>
+    public void Connaitre(IReadOnlyList<string> noms, bool enTeteATete)
+    {
+        var personnes = Agenda.RendezVous.Personnes(noms).ToList();
+        _invites = new(personnes);
+        _seulAutre = enTeteATete && noms.Count == 1 && personnes.Count == 1 ? noms[0] : null;
+    }
+
+    string Corriger(IEnumerable<Phrase> phrases) => _corrections.Appliquer(_invites.Appliquer(string.Join(" ", phrases.Select(p => p.Texte))));
 
     /// <summary>Secondes de parole entendues mais pas encore écrites.</summary>
     public double Attente { get { lock (_signal) return _attente; } }
@@ -179,7 +193,7 @@ public sealed class Session : IDisposable
             }
             else
             {
-                var texte = _corrections.Appliquer(string.Join(" ", phrases.Select(p => p.Texte)));
+                var texte = Corriger(phrases);
                 if (piste.Voie == Voie.Micro && EstUnEcho(texte, passage.Debut / (double)Hz, (passage.Debut + passage.Son.Length) / (double)Hz)) texte = "";
                 Montrer(piste, texte);
                 // La moitié du temps au plus pour les aperçus, le reste pour l'ordinateur.
@@ -202,7 +216,7 @@ public sealed class Session : IDisposable
         foreach (var bloc in seul ? [new(phrases, null, 0)] : ParVoix(passage.Son, phrases))
         {
             if (bloc.Phrases.Count == 0) continue;
-            var texte = _corrections.Appliquer(string.Join(" ", bloc.Phrases.Select(p => p.Texte)));
+            var texte = Corriger(bloc.Phrases);
             if (texte.Length == 0) continue;
             var r = new Replique { Debut = debut + bloc.Phrases[0].Debut, Fin = debut + bloc.Phrases[^1].Fin, Voie = piste.Voie, Texte = texte };
             if (r.Voie == Voie.Micro && EstUnEcho(texte, r.Debut, r.Fin)) continue;
@@ -292,7 +306,7 @@ public sealed class Session : IDisposable
     {
         var id = Math.Max(voix, 0) + 1;
         lock (Reunion) if (_memes.TryGetValue(id, out var autre)) id = autre;
-        lock (Reunion) if (Reunion.Locuteurs.Find(l => l.Id == id) is null) Reunion.Locuteurs.Add(new() { Id = id, Nom = $"Personne {id}" });
+        lock (Reunion) if (Reunion.Locuteurs.Find(l => l.Id == id) is null) Reunion.Locuteurs.Add(new() { Id = id, Nom = _seulAutre is { } seul && !Reunion.Locuteurs.Exists(l => l.Id != 0) ? seul : $"Personne {id}" });
         return id;
     }
 
@@ -337,7 +351,7 @@ public sealed class Session : IDisposable
                 change |= r.Locuteur != id;
                 r.Locuteur = id;
             }
-            Reunion.Locuteurs.RemoveAll(l => l.Nom == $"Personne {l.Id}" && !Reunion.Repliques.Exists(r => r.Locuteur == l.Id));
+            Reunion.Locuteurs.RemoveAll(l => (l.Nom == $"Personne {l.Id}" || l.Nom == _seulAutre) && !Reunion.Repliques.Exists(r => r.Locuteur == l.Id));
             return change;
         }
     }

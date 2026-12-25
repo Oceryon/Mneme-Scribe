@@ -1,0 +1,36 @@
+<Window x:Class="Mneme.Appli.FenetreDetails" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="La réunion" Width="600" Height="700" MinWidth="460" MinHeight="480" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Padding="28,14" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Annuler" IsCancel="True" Padding="16,7" Margin="0,0,8,0" />
+                <Button Content="Enregistrer" Padding="16,7" Style="{DynamicResource AccentButtonStyle}" Click="Valider" />
+            </StackPanel>
+        </Border>
+        <Grid Margin="28,20,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="1.3*" />
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="DansLAgenda" Margin="0,0,0,18">
+                <TextBlock Text="Dans ton agenda ce jour-là" FontWeight="SemiBold" />
+                <ComboBox x:Name="Choix" Margin="0,6,0,0" DisplayMemberPath="Texte" SelectionChanged="Choisie" AutomationProperties.Name="Dans ton agenda ce jour-là" />
+                <TextBlock x:Name="Soucis" Style="{StaticResource Discret}" FontSize="12" Margin="0,4,0,0" Visibility="Collapsed" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Margin="0,0,0,14">
+                <TextBlock Text="Titre" FontWeight="SemiBold" />
+                <TextBox x:Name="Titre" Margin="0,6,0,0" MaxLength="300" AutomationProperties.Name="Titre de la réunion" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Margin="0,0,0,14">
+                <TextBlock Text="Lieu" FontWeight="SemiBold" />
+                <TextBox x:Name="Lieu" Margin="0,6,0,0" MaxLength="300" AutomationProperties.Name="Lieu" />
+            </StackPanel>
+            <StackPanel Grid.Row="3">
+                <TextBlock Text="Invités" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,2,0,6" Text="Un par ligne. Leurs noms sont proposés pour nommer les voix, et leur orthographe sert à corriger le texte." />
+            </StackPanel>
+            <TextBox x:Name="Invites" Grid.Row="4" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Invités" />
+            <TextBlock Grid.Row="5" Text="Ordre du jour et notes" FontWeight="SemiBold" Margin="0,14,0,6" />
+            <TextBox x:Name="Ordre" Grid.Row="6" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" SpellCheck.IsEnabled="True" Language="fr-FR" AutomationProperties.Name="Ordre du jour et notes" />
+        </Grid>
+    </DockPanel>
+</Window>

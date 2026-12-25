@@ -40,11 +40,23 @@ public sealed class Reunion
     public bool EnCours { get; set; }
     /// <summary>Nom du fichier audio dans le dossier, ou chemin complet du fichier d'origine pour une transcription de fichier.</summary>
     public string? Audio { get; set; }
+    /// <summary>Ceux que l'agenda dit invités, venus ou non.</summary>
+    public List<string> Invites { get; set; } = [];
+    public string Lieu { get; set; } = "";
+    /// <summary>La description de la réunion dans l'agenda, ou ce que la personne en a écrit.</summary>
+    public string OrdreDuJour { get; set; } = "";
     public List<Locuteur> Locuteurs { get; set; } = [];
     public List<Replique> Repliques { get; set; } = [];
 
     [JsonIgnore] public string Dossier { get; set; } = "";
     [JsonIgnore] public string? CheminAudio => Audio is null ? null : Path.Combine(Dossier, Audio) is var c && File.Exists(c) ? c : null;
+
+    /// <summary>Reprend ce que l'agenda sait de cette réunion.</summary>
+    public void Reprendre(Agenda.RendezVous r)
+    {
+        if (r.Titre.Length > 0) Titre = r.Titre;
+        (Invites, Lieu, OrdreDuJour) = ([.. r.Invites], r.Lieu, r.Description);
+    }
 
     public string NomDe(int locuteur) => Locuteurs.Find(l => l.Id == locuteur)?.Nom ?? $"Personne {locuteur}";
 
