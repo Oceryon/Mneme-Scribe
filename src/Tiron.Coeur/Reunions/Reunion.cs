@@ -24,6 +24,10 @@ public sealed class Replique
     public string Texte { get; set; } = "";
     /// <summary>Le locuteur a été choisi à la main : le rangement final des voix n'y touche plus.</summary>
     public bool Fige { get; set; }
+
+    internal Replique Copie() => (Replique)MemberwiseClone();
+    internal bool Pareille(Replique r) => (Debut, Fin, Locuteur, Texte, Fige) == (r.Debut, r.Fin, r.Locuteur, r.Texte, r.Fige);
+    internal void Reprendre(Replique r) => (Debut, Fin, Locuteur, Texte, Fige) = (r.Debut, r.Fin, r.Locuteur, r.Texte, r.Fige);
 }
 
 /// <summary>Une réunion transcrite. Chacune a son dossier : transcription.json, et l'enregistrement s'il est gardé.</summary>
@@ -89,6 +93,75 @@ public sealed class Reunion
             r.Texte = neuf;
         }
         return changes;
+    }
+
+    /// <summary>
+    /// Coupe une réplique avant le mot qui se trouve à cette position, et rend la suite ; la réplique elle-même si c'est son premier mot.
+    /// Le temps est partagé au prorata des lettres.
+    /// </summary>
+    public Replique Couper(Replique r, int position)
+    {
+        var i = DebutDuMot(r.Texte, position);
+        if (i == 0) return r;
+        var suite = r.Copie();
+        suite.Texte = r.Texte[i..];
+        r.Texte = r.Texte[..i].TrimEnd();
+        suite.Debut = Math.Round(r.Debut + (r.Fin - r.Debut) * i / (i + suite.Texte.Length), 2);
+        r.Fin = suite.Debut;
+        Repliques.Insert(Repliques.IndexOf(r) + 1, suite);
+        return suite;
+    }
+
+    /// <summary>À partir de ce mot, et pour les répliques qui suivent, c'est quelqu'un d'autre qui parle.</summary>
+    public void AttribuerDepuis(Replique r, int position, IEnumerable<Replique> suivantes, int locuteur)
+    {
+        List<Replique> toutes = [.. suivantes.Where(Repliques.Contains)];
+        foreach (var x in toutes.Prepend(Couper(r, position))) (x.Locuteur, x.Fige) = (locuteur, true);
+    }
+
+    /// <summary>La phrase qui contient cette position, et elle seule, est de quelqu'un d'autre.</summary>
+    public void AttribuerLaPhrase(Replique r, int position, int locuteur)
+    {
+        var (debut, fin) = Phrase(r.Texte, position);
+        var longueur = r.Texte.Length;
+        var phrase = Couper(r, debut);
+        // Les deux bouts qui restent doivent garder la même voix quand l'écoute les rangera.
+        if (fin < longueur) r.Fige = Couper(phrase, fin - debut).Fige = true;
+        (phrase.Locuteur, phrase.Fige) = (locuteur, true);
+    }
+
+    /// <summary>Le début du mot qui se trouve à cette position. Un signe isolé (« ? », « : ») reste avec le mot qui le précède.</summary>
+    public static int DebutDuMot(string texte, int position)
+    {
+        var i = Math.Clamp(position, 0, texte.Length);
+        while (true)
+        {
+            while (i > 0 && (i == texte.Length || char.IsWhiteSpace(texte[i]))) i--;
+            while (i > 0 && !char.IsWhiteSpace(texte[i - 1])) i--;
+            // Un guillemet ouvrant commence un mot, même seul.
+            if (i < texte.Length && texte[i] == '«') return i;
+            var fin = texte.IndexOfAny([' ', '\u00A0', '\u202F'], i) is >= 0 and var f ? f : texte.Length;
+            if (i == 0 || texte.AsSpan(i, fin - i).ContainsAnyInRange('0', '9') || texte[i..fin].Any(char.IsLetter)) break;
+            i--;
+        }
+        // Un guillemet ouvrant va avec le mot qu'il ouvre.
+        if (i >= 2 && texte[i - 2] == '«') i -= 2;
+        return i;
+    }
+
+    /// <summary>La phrase qui contient cette position : son début, et celui de la suivante.</summary>
+    public static (int Debut, int Fin) Phrase(string texte, int position)
+    {
+        var ici = DebutDuMot(texte, position);
+        var (debut, fin) = (0, texte.Length);
+        for (var i = 0; i < texte.Length - 2; i++)
+        {
+            if (texte[i] is not ('.' or '?' or '!' or '…') || !char.IsWhiteSpace(texte[i + 1])) continue;
+            var suite = i + 2;
+            if (char.IsLower(texte[suite]) || Parole.Reconnaissance.EstAbrege(texte[DebutDuMot(texte, i)..(i + 1)])) continue;
+            if (suite <= ici) debut = suite; else { fin = suite; break; }
+        }
+        return (debut, fin);
     }
 
     /// <summary>Combien de temps chacun a parlé, le plus bavard d'abord.</summary>

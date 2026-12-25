@@ -52,6 +52,7 @@ public partial class PageTranscription : UserControl
         VoletNotes.Visibility = reunion.Notes.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _frappe.Tick += (_, _) => EnregistrerLesNotes();
         Liste.AddHandler(Paragraphe.ClicEvent, new RoutedEventHandler(Ecouter));
+        Liste.AddHandler(Paragraphe.ClicDroitEvent, new RoutedEventHandler(MenuDuTexte));
         _horloge.Tick += (_, _) => Battre();
         _lecteur.MediaEnded += (_, _) => { Arreter(); _lecteur.Position = TimeSpan.Zero; };
         _lecteur.MediaFailed += (_, e) => { Arreter(); BarreLecture.Visibility = Visibility.Collapsed; Emplacements.Noter(e.ErrorException); };
@@ -63,6 +64,8 @@ public partial class PageTranscription : UserControl
             direct.FichierLu += () => Dispatcher.BeginInvoke(async () => await TerminerAsync());
             _horloge.Start();
         }
+        // Dans une fenêtre étroite, le titre passe avant la recherche, et les boutons se passent de leur nom.
+        SizeChanged += (_, e) => (CaseDeRecherche.Width, SousTitresTexte.Visibility) = e.NewSize.Width < 700 ? (100, Visibility.Collapsed) : (170, Visibility.Visible);
         Redessiner();
     }
 
@@ -89,6 +92,7 @@ public partial class PageTranscription : UserControl
         TailleDuTexte = Reglages.Actuels.TailleDuTexte;
         Interligne = Math.Round(TailleDuTexte * 1.5);
         Dessiner();
+        MontrerLaPrecedente();
         var direct = _direct is not null;
         BarreDirect.Visibility = direct ? Visibility.Visible : Visibility.Collapsed;
         var son = direct ? null : Reunion.CheminAudio;
@@ -103,6 +107,7 @@ public partial class PageTranscription : UserControl
         BoutonPause.Visibility = BoutonMarquer.Visibility = BoutonSousTitres.Visibility = Voyant.Visibility = Chrono.Visibility = direct && !fichier ? Visibility.Visible : Visibility.Collapsed;
         TerminerTexte.Text = fichier ? "Arrêter là" : "Terminer";
         BoutonMarquer.ToolTip = "Marquer ce moment comme important (Ctrl + M" + (_fenetre.RaccourciActif ? ", ou Ctrl + Alt + M depuis n'importe quelle application)" : ")");
+        BoutonMicro.Visibility = _direct?.Genre == Genre.EnLigne ? Visibility.Visible : Visibility.Collapsed;
         NiveauMicro.Visibility = _direct?.Genre is Genre.EnLigne or Genre.SurPlace ? Visibility.Visible : Visibility.Collapsed;
         NiveauOrdinateur.Visibility = _direct?.Genre is Genre.EnLigne or Genre.Ordinateur ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -195,10 +200,14 @@ public partial class PageTranscription : UserControl
             double silence; lock (Reunion) silence = d.Genre == Genre.Fichier || d.EnPause ? 0 : Reunion.SilenceA(d.Position - d.Attente);
             if (silence < SilenceSuspect) _silenceSignale = false;
             else if (!_silenceSignale) { _silenceSignale = true; _fenetre.Clignoter(); }
+            var limite = Reglages.Actuels.MinutesAvantLaFin * 60;
+            if (limite > 0 && silence >= limite) { TerminerSeul(limite / 60); return; }
             var avis = d.EnPause ? "En pause : rien n'est écouté."
-                : d.Genre != Genre.Fichier && d.Pret && d.Niveau(Voie.Micro) is not null && d.Peripherique(Voie.Micro) is null ? "Aucun micro n'est accessible. Branche-en un, ou vérifie dans les Paramètres de Windows (Confidentialité et sécurité, Microphone) que les applications de bureau y ont droit."
+                : d.Genre != Genre.Fichier && d.Pret && !d.MicroCoupe && d.Niveau(Voie.Micro) is not null && d.Peripherique(Voie.Micro) is null ? "Aucun micro n'est accessible. Branche-en un, ou vérifie dans les Paramètres de Windows (Confidentialité et sécurité, Microphone) que les applications de bureau y ont droit."
+                : d.SonPerdu ? "Le son n'est plus enregistré : le disque est plein ou débranché. Le texte, lui, continue de s'écrire."
                 : d.Genre != Genre.Fichier && d.Attente > 25 ? $"Ce PC n'écrit pas aussi vite que ça parle : {d.Attente:0} secondes de retard. Rien n'est perdu, le texte rattrapera."
-                : silence >= SilenceSuspect ? $"Personne ne parle depuis {silence / 60:0} minutes. Si la réunion est finie, pense à terminer."
+                : silence >= SilenceSuspect ? $"Personne ne parle depuis {silence / 60:0} minutes. Si la réunion est finie, pense à terminer.{(limite > 0 ? $" Tiron le fera seul au bout {DureeEnMots(limite / 60, "de ", "d'")}." : "")}"
+                : d.MicroCoupe ? "Ton micro est coupé dans Tiron : les autres sont transcrits, pas toi."
                 : "";
             AvisTexte.Text = avis;
             Avis.Visibility = avis.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -225,6 +234,36 @@ public partial class PageTranscription : UserControl
         (PauseIcone.Text, PauseTexte.Text) = _direct.EnPause ? ("\uE768", "Reprendre") : ("\uE769", "Pause");
         Dessiner();
     }
+
+    void CouperLeMicro(object s, RoutedEventArgs e)
+    {
+        if (_direct is not { } d) return;
+        d.MicroCoupe = !d.MicroCoupe;
+        MicroIcone.Text = d.MicroCoupe ? "\uF781" : "\uE720";
+        if (d.MicroCoupe) MicroIcone.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush"); else MicroIcone.ClearValue(TextBlock.ForegroundProperty);
+        var nom = d.MicroCoupe ? "Rouvrir mon micro" : "Couper mon micro";
+        System.Windows.Automation.AutomationProperties.SetName(BoutonMicro, nom);
+        BoutonMicro.ToolTip = d.MicroCoupe ? nom : nom + " dans Tiron. Le couper dans Teams ne suffit pas : Tiron l'entendrait encore.";
+    }
+
+    static string DureeEnMots(int minutes, string de = "", string d = "") => minutes switch { 60 => d + "une heure", 120 => de + "deux heures", 1 => d + "une minute", _ => $"{de}{minutes} minutes" };
+
+    async void TerminerSeul(int minutes)
+    {
+        await TerminerAsync();
+        Offrir($"Tiron a terminé seul, après {DureeEnMots(minutes)} sans un mot.", "D'accord");
+        _fenetre.Clignoter();
+    }
+
+    void MontrerLaPrecedente()
+    {
+        var avant = _fenetre.Precedente(Reunion);
+        Precedente.Visibility = avant is null ? Visibility.Collapsed : Visibility.Visible;
+        if (avant is { } a) (PrecedenteTexte.Text, _precedente) = ($"La fois d'avant : {a.Date:dd/MM/yyyy}", a.Ouvrir);
+    }
+
+    Action? _precedente;
+    void OuvrirLaPrecedente(object s, RoutedEventArgs e) => _precedente?.Invoke();
 
     async void Terminer(object s, RoutedEventArgs e)
     {
@@ -279,8 +318,7 @@ public partial class PageTranscription : UserControl
 
     void MarquerLePassage(object s, RoutedEventArgs e)
     {
-        var i = _tours.IndexOf(TourDe(s));
-        if (i < 0) return;
+        if (TourDe(s) is not { } t || _tours.IndexOf(t) is not (>= 0 and var i)) return;
         lock (Reunion)
         {
             var debuts = _tours.Select(t => t.Repliques[0].Debut).ToList();
@@ -321,8 +359,7 @@ public partial class PageTranscription : UserControl
         {
             Reglages.Actuels.Apprendre(entendu, ecrit);
             _direct?.Apprendre();
-            lock (Reunion) Reunion.Corriger(new([(entendu, ecrit)]));
-            Enregistrer();
+            Retoucher($"« {ecrit} » partout", () => Reunion.Corriger(new([(entendu, ecrit)])));
         });
     }
 
@@ -330,17 +367,36 @@ public partial class PageTranscription : UserControl
     void CorrigerAvecMesMots()
     {
         FinirLaSaisie();
-        List<(Replique Passage, string Avant)> changes;
+        var combien = 0;
         var mots = new Tiron.Parole.Corrections(Reglages.Actuels.ListeDesCorrections());
-        lock (Reunion) changes = Reunion.Corriger(mots);
-        if (changes.Count == 0) { Offrir("Rien à corriger ici : tes mots y sont déjà bien écrits, ou n'y sont pas.", "Compris"); return; }
+        if (!Retoucher("correction avec tes mots", () => combien = Reunion.Corriger(mots).Count)) Offrir("Rien à corriger ici : tes mots y sont déjà bien écrits, ou n'y sont pas.", "Compris");
+        else Offrir($"{(combien == 1 ? "Une phrase corrigée" : $"{combien} phrases corrigées")} avec tes mots.", "Garder", "Annuler", Annuler);
+    }
+
+    // ---- Annuler ----
+
+    readonly Stack<(Retouche Geste, Action? Moteur)> _gestes = new();
+
+    /// <summary>Fait un geste sur la transcription, en gardant de quoi l'annuler. Faux s'il n'a rien changé.</summary>
+    /// <param name="moteur">Ce que l'écoute en cours doit défaire de son côté.</param>
+    bool Retoucher(string nom, Action geste, Action? moteur = null)
+    {
+        // Une proposition d'annuler ne vaut que pour le dernier geste.
+        Offre.Visibility = Visibility.Collapsed;
+        Retouche? x; lock (Reunion) x = Retouche.Faire(Reunion, nom, geste);
+        if (x is null) return false;
+        _gestes.Push((x, moteur));
         Enregistrer();
-        Offrir($"{(changes.Count == 1 ? "Une phrase corrigée" : $"{changes.Count} phrases corrigées")} avec tes mots.", "Garder", "Annuler", () =>
-        {
-            // Une phrase reprise à la main entre-temps reste comme elle est.
-            lock (Reunion) foreach (var (p, avant) in changes) if (p.Texte == mots.Appliquer(avant)) p.Texte = avant;
-            Enregistrer();
-        });
+        return true;
+    }
+
+    void Annuler()
+    {
+        FinirLaSaisie();
+        if (!_gestes.TryPop(out var g)) return;
+        Offre.Visibility = Visibility.Collapsed;
+        lock (Reunion) { g.Moteur?.Invoke(); g.Geste.Defaire(); }
+        Enregistrer();
     }
 
     internal async Task TerminerAsync()
@@ -357,7 +413,11 @@ public partial class PageTranscription : UserControl
         {
             d.Dispose();
             _direct = null; EnClôture = false;
+            // Les voix viennent d'être rangées à nouveau : revenir à un état d'avant les mélangerait.
+            _gestes.Clear();
+            if (_offre == Annuler) Offre.Visibility = Visibility.Collapsed;
             _horloge.Stop();
+            if (d.SonPerdu) Offrir("Le disque s'est rempli, ou a été débranché : la fin du son manque. Le texte est entier.", "D'accord");
             EnTrain.Visibility = Suivre.Visibility = Visibility.Collapsed;
             Redessiner();
             _fenetre.DirectTermine(this);
@@ -391,9 +451,10 @@ public partial class PageTranscription : UserControl
         _fenetre.Rafraichir(Reunion);
     }
 
-    static Tour TourDe(object s) => (Tour)((FrameworkElement)s).DataContext;
+    /// <summary>Le tour d'un bouton ; null si finir la saisie en cours vient de retirer ce passage de la liste.</summary>
+    static Tour? TourDe(object s) => ((FrameworkElement)s).DataContext as Tour;
 
-    void Corriger(object s, RoutedEventArgs e) { FinirLaSaisie(); TourDe(s).Editer(true); }
+    void Corriger(object s, RoutedEventArgs e) { FinirLaSaisie(); TourDe(s)?.Editer(true); }
 
     void SaisieVisible(object s, DependencyPropertyChangedEventArgs e)
     {
@@ -402,8 +463,9 @@ public partial class PageTranscription : UserControl
 
     void ToucheDeSaisie(object s, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) { TourDe(s).Editer(false); e.Handled = true; }
-        else if (e.Key == Key.Enter) { Valider(TourDe(s)); e.Handled = true; }
+        if (TourDe(s) is not { } t) return;
+        if (e.Key == Key.Escape) { t.Editer(false); e.Handled = true; }
+        else if (e.Key == Key.Enter) { Valider(t); e.Handled = true; }
     }
 
     // Le menu contextuel (copier, orthographe) prend le clavier sans que la saisie soit finie.
@@ -416,28 +478,26 @@ public partial class PageTranscription : UserControl
         if (!t.Edite) return;
         var (texte, ancien) = (t.Texte.Trim(), string.Join(" ", t.Repliques.Select(r => r.Texte)));
         t.Editer(false);
-        lock (Reunion)
+        var fait = Retoucher(texte.Length > 0 ? "correction du texte" : "suppression du passage", () =>
         {
             var avant = t.Repliques.Where(Reunion.Repliques.Contains).ToList();
             if (avant.Count == 0 || texte == string.Join(" ", avant.Select(r => r.Texte))) return;
             // Un passage vidé est un passage supprimé. Sinon ses répliques n'en font plus qu'une : on ne sait plus quel mot vient d'où.
             if (texte.Length > 0) (avant[0].Texte, avant[0].Fin) = (texte, avant[^1].Fin);
             foreach (var r in texte.Length > 0 ? avant.Skip(1) : avant) Reunion.Repliques.Remove(r);
-        }
-        Enregistrer();
-        ProposerDApprendre(ancien, texte);
+        });
+        if (!fait) return;
+        if (texte.Length > 0) ProposerDApprendre(ancien, texte); else Offrir("Passage supprimé.", "D'accord", "Annuler", Annuler);
     }
 
     void MenuDuLocuteur(object s, RoutedEventArgs e)
     {
-        var tour = TourDe(s);
+        if (TourDe(s) is not { } tour) return;
         var (id, nom) = (tour.Locuteur, tour.Nom);
         List<Locuteur> autres;
         lock (Reunion) autres = [.. Reunion.Locuteurs.Where(l => l.Id != id)];
         var menu = new ContextMenu { PlacementTarget = (UIElement)s };
-        // Les invités que personne n'a encore pris pour nom.
-        List<string> libres;
-        lock (Reunion) libres = [.. Agenda.RendezVous.Personnes(Reunion.Invites).Where(i => !Reunion.Locuteurs.Exists(l => l.Nom.Equals(i, StringComparison.CurrentCultureIgnoreCase))).Order(StringComparer.CurrentCultureIgnoreCase)];
+        var libres = InvitesLibres();
         if (libres.Count > 0)
         {
             var invite = new MenuItem { Header = $"« {nom} » est l'invité" }; menu.Items.Add(invite);
@@ -450,33 +510,68 @@ public partial class PageTranscription : UserControl
             lock (Reunion)
             {
                 homonyme = Reunion.Locuteurs.Find(l => l.Id != id && l.Nom.Equals(neuf, StringComparison.CurrentCultureIgnoreCase));
-                if (homonyme is null) Reunion.Locuteurs.Find(l => l.Id == id)!.Nom = neuf;
             }
             // Deux voix du même nom sont la même personne, entendue de deux façons.
-            if (homonyme is not null) Fusionner(id, homonyme.Id); else Enregistrer();
+            if (homonyme is not null) Fusionner(id, homonyme.Id);
+            else Retoucher($"« {nom} » renommé", () => { if (Reunion.Locuteurs.Find(l => l.Id == id) is { } l) l.Nom = neuf; });
         }
+        var qui = new MenuItem { Header = "Ce passage est de" }; menu.Items.Add(qui);
+        Choisir(qui, id, "passage attribué", n => { foreach (var r in tour.Repliques) (r.Locuteur, r.Fige) = (n, true); });
         if (autres.Count > 0)
         {
-            var qui = new MenuItem { Header = "Ce passage est de" }; menu.Items.Add(qui);
-            foreach (var l in autres) Ajouter(qui, l.Nom, () => Attribuer(tour, l.Id));
-            qui.Items.Add(new Separator());
-            Ajouter(qui, "Quelqu'un d'autre…", () =>
-            {
-                if (Question.Poser(_fenetre, "Qui parle dans ce passage ?", "") is not { Length: > 0 } neuf) return;
-                int n;
-                lock (Reunion)
-                {
-                    // Loin des numéros donnés aux voix pendant l'écoute, qui pourraient sinon tomber sur le même.
-                    n = Math.Max(1000, Reunion.Locuteurs.Max(x => x.Id) + 1);
-                    Reunion.Locuteurs.Add(new() { Id = n, Nom = neuf });
-                }
-                Attribuer(tour, n);
-            });
-            var fusion = new MenuItem { Header = $"« {nom} » est en fait" }; menu.Items.Add(fusion);
+            var fusion = new MenuItem { Header = $"« {nom.Replace("_", "__")} » est en fait" }; menu.Items.Add(fusion);
             foreach (var l in autres) Ajouter(fusion, l.Nom, () => Fusionner(id, l.Id));
         }
         menu.IsOpen = true;
     }
+
+    /// <summary>Les invités que personne n'a encore pris pour nom.</summary>
+    List<string> InvitesLibres()
+    {
+        lock (Reunion) return [.. Agenda.RendezVous.Personnes(Reunion.Invites).Where(i => !Reunion.Locuteurs.Exists(l => l.Nom.Equals(i, StringComparison.CurrentCultureIgnoreCase))).Order(StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    /// <summary>Ajoute au menu tous ceux qui peuvent parler : les voix connues, les invités, ou quelqu'un à nommer.</summary>
+    void Choisir(ItemsControl menu, int sauf, string quoi, Action<int> geste)
+    {
+        List<Locuteur> autres; lock (Reunion) autres = [.. Reunion.Locuteurs.Where(l => l.Id != sauf)];
+        foreach (var l in autres) Ajouter(menu, l.Nom, () => Retoucher(quoi, () => geste(l.Id)));
+        if (autres.Count > 0) menu.Items.Add(new Separator());
+        foreach (var i in InvitesLibres()) Ajouter(menu, i, () => Nouveau(i));
+        Ajouter(menu, "Quelqu'un d'autre…", () => { if (Question.Poser(_fenetre, "Qui parle dans ce passage ?", "") is { Length: > 0 } nom) Nouveau(nom); });
+
+        void Nouveau(string nom) => Retoucher(quoi, () =>
+        {
+            if (Reunion.Locuteurs.Find(l => l.Nom.Equals(nom, StringComparison.CurrentCultureIgnoreCase)) is { } connu) { geste(connu.Id); return; }
+            // Loin des numéros donnés aux voix pendant l'écoute, qui pourraient sinon tomber sur le même.
+            var n = Math.Max(1000, Reunion.Locuteurs.Select(x => x.Id).DefaultIfEmpty().Max() + 1);
+            Reunion.Locuteurs.Add(new() { Id = n, Nom = nom });
+            geste(n);
+        });
+    }
+
+    /// <summary>Clic droit dans le texte : là où la voix change, le passage se coupe.</summary>
+    void MenuDuTexte(object s, RoutedEventArgs e)
+    {
+        var p = (Paragraphe)e.OriginalSource;
+        if (p.Tour is not { } tour || p.Cliquee is not { } r) return;
+        var (texte, position) = (r.Texte, p.Position);
+        var suivantes = tour.Repliques.SkipWhile(x => !ReferenceEquals(x, r)).Skip(1).ToList();
+        var (debut, fin) = Reunion.Phrase(texte, position);
+        var menu = new ContextMenu { PlacementTarget = p, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
+        Sorte($"À partir de « {Court(texte[Reunion.DebutDuMot(texte, position)..], 28)} », c'est", n => Reunion.AttribuerDepuis(r, position, suivantes, n));
+        Sorte($"Seulement « {Court(texte[debut..fin].Trim(), 34)} », c'est", n => Reunion.AttribuerLaPhrase(r, position, n));
+        menu.IsOpen = true;
+
+        void Sorte(string titre, Action<int> geste)
+        {
+            var i = new MenuItem { Header = titre.Replace("_", "__") }; menu.Items.Add(i);
+            // Pendant l'écoute, la réplique a pu être retirée ou réécrite tandis que le menu était ouvert.
+            Choisir(i, tour.Locuteur, "passage coupé", n => { if (Reunion.Repliques.Contains(r) && r.Texte == texte) geste(n); });
+        }
+    }
+
+    static string Court(string t, int lettres = 60) => t.Length > lettres ? t[..lettres].TrimEnd() + "…" : t;
 
     static void Ajouter(ItemsControl menu, string texte, Action geste)
     {
@@ -486,21 +581,16 @@ public partial class PageTranscription : UserControl
         menu.Items.Add(i);
     }
 
-    void Attribuer(Tour tour, int id)
-    {
-        lock (Reunion) foreach (var r in tour.Repliques) (r.Locuteur, r.Fige) = (id, true);
-        Enregistrer();
-    }
-
     void Fusionner(int de, int vers)
     {
-        lock (Reunion)
+        Action? moteur = null;
+        string avant, apres; lock (Reunion) (avant, apres) = (Reunion.NomDe(de), Reunion.NomDe(vers));
+        if (Retoucher($"« {avant} » devenu « {apres} »", () =>
         {
-            _direct?.Fusionner(de, vers);
+            moteur = _direct?.Fusionner(de, vers);
             foreach (var r in Reunion.Repliques.Where(r => r.Locuteur == de)) r.Locuteur = vers;
             Reunion.Locuteurs.RemoveAll(l => l.Id == de);
-        }
-        Enregistrer();
+        }, () => moteur?.Invoke())) Offrir($"« {avant} » est maintenant « {apres} ».", "D'accord", "Annuler", Annuler);
     }
 
     void Details(object s, RoutedEventArgs e)
@@ -516,6 +606,7 @@ public partial class PageTranscription : UserControl
         _direct?.Connaitre();
         Enregistrer();
         Dessiner();
+        MontrerLaPrecedente();
         _fenetre.Rafraichir(Reunion);
     }
 
@@ -526,6 +617,7 @@ public partial class PageTranscription : UserControl
         if (t == Reunion.Titre) return;
         lock (Reunion) Reunion.Titre = t;
         Enregistrer();
+        MontrerLaPrecedente();
         _fenetre.Rafraichir(Reunion);
     }
 
@@ -581,12 +673,20 @@ public partial class PageTranscription : UserControl
         if (_lit) _lecteur.SpeedRatio = double.Parse((string)((ComboBoxItem)Vitesse.SelectedItem).Tag, System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    void Touche(object s, KeyEventArgs e)
+    void Reculer(object s, RoutedEventArgs e) => Sauter(-5);
+    void Avancer(object s, RoutedEventArgs e) => Sauter(5);
+    void Sauter(double secondes) => Curseur.Value = Math.Clamp(Curseur.Value + secondes, 0, Curseur.Maximum);
+
+    internal void Touche(KeyEventArgs e)
     {
+        // Avec Alt, Windows range la touche ailleurs. Dans une case, les flèches seules et Ctrl + flèches déplacent le curseur.
+        if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey is Key.Left or Key.Right && BarreLecture.IsVisible) { Sauter(e.SystemKey == Key.Left ? -5 : 5); e.Handled = true; return; }
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
-        if (e.Key == Key.M && _direct is not null) { MarquerMaintenant(this, e); e.Handled = true; }
+        if (e.Key == Key.M && _direct is not null) { MarquerMaintenant(this, new()); e.Handled = true; }
         else if (e.Key == Key.F) { Chercher.Focus(); Chercher.SelectAll(); e.Handled = true; }
-        else if (e.Key == Key.Space && BarreLecture.IsVisible) { LireOuArreter(this, e); e.Handled = true; }
+        else if (e.Key == Key.Space && BarreLecture.IsVisible) { LireOuArreter(this, new()); e.Handled = true; }
+        // Une case a sa propre annulation, lettre par lettre.
+        else if (e.Key == Key.Z && Keyboard.FocusedElement is not TextBox && _gestes.Count > 0) { Annuler(); e.Handled = true; }
     }
 
     // ---- Recherche ----
@@ -667,6 +767,7 @@ public partial class PageTranscription : UserControl
     void Plus(object s, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)s };
+        if (_gestes.TryPeek(out var g)) { Ajouter(menu, $"Annuler : {g.Geste.Nom} (Ctrl + Z)", Annuler); menu.Items.Add(new Separator()); }
         if (_tours.Count > 0) Ajouter(menu, "Copier pour un compte rendu par une IA", CopierPourUnCompteRendu);
         if (_direct is null && _tours.Count > 0 && Reglages.Actuels.ListeDesCorrections().Count > 0) Ajouter(menu, "Corriger avec mes mots", CorrigerAvecMesMots);
         if (_tours.Where(t => t.Marque).ToList() is { Count: > 0 } marques)
@@ -680,7 +781,6 @@ public partial class PageTranscription : UserControl
                 var parole = new MenuItem { Header = "Temps de parole" }; menu.Items.Add(parole);
                 foreach (var t in temps) Ajouter(parole, t, () => { });
             }
-        static string Court(string t) => t.Length > 60 ? t[..60].TrimEnd() + "…" : t;
         Ajouter(menu, "Ouvrir le dossier", () => Process.Start(new ProcessStartInfo(Reunion.Dossier) { UseShellExecute = true })?.Dispose());
         if (_direct is null)
         {

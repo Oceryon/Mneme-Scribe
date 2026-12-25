@@ -271,7 +271,7 @@ public class EssaisDeBoutEnBout
     {
         var m = await ModelesAsync();
         var bande = Path.Combine(Path.GetTempPath(), $"tiron-{Guid.NewGuid():N}.wav");
-        using (var s = new Session(m, new Reunion(), [Voie.Micro, Voie.Ordinateur], new Reglage("Moi"), bande))
+        using (var s = new Session(m, new Reunion(), [Voie.Micro, Voie.Ordinateur], new Reglage("Moi"), File.Create(bande)))
         {
             float[] ordinateur = [.. Audio.Fichier.Lire(Extrait(1)).SelectMany(x => x), .. new float[16000 * 12]];
             // Le micro : le haut-parleur affaibli, un dixième de seconde plus tard ; puis la personne elle-même.

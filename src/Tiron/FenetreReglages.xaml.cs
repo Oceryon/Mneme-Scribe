@@ -18,6 +18,7 @@ public partial class FenetreReglages : Window
             : "Outlook classique n'est pas installé ici. Pour le nouvel Outlook, donne son adresse ci-dessous.";
         (Proposer.IsChecked, AvecWindows.IsChecked) = (r.Proposer, Veille.AvecWindows);
         Jours.SelectedItem = Jours.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == $"{r.JoursDuSon}") ?? Jours.Items[0];
+        Fin.SelectedItem = Fin.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == $"{r.MinutesAvantLaFin}") ?? Fin.Items[0];
         Theme.SelectedItem = Theme.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == r.Theme) ?? Theme.Items[0];
         Version.Text = $"Tiron {typeof(App).Assembly.GetName().Version!.ToString(3)}";
     }
@@ -46,6 +47,7 @@ public partial class FenetreReglages : Window
         if (jours != r.JoursDuSon && Menage.Compter(Dossier.Text, jours) is > 0 and var vieux
             && MessageBox.Show(this, $"{(vieux == 1 ? "Un enregistrement a" : $"{vieux} enregistrements ont")} déjà dépassé ce délai. Le son ira tout de suite à la Corbeille, le texte restera. Continuer ?", Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         (r.JoursDuSon, r.Proposer) = (jours, Proposer.IsChecked == true);
+        r.MinutesAvantLaFin = int.Parse((string)((ComboBoxItem)Fin.SelectedItem).Tag);
         var avecWindows = r.Proposer && AvecWindows.IsChecked == true;
         if (avecWindows != Veille.AvecWindows)
             try { Veille.AvecWindows = avecWindows; }

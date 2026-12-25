@@ -35,7 +35,10 @@
 
                 <TextBlock Text="Écoute" FontWeight="SemiBold" />
                 <CheckBox x:Name="Echo" Margin="0,4,0,0" Content="Retirer de mon micro ce que jouent les haut-parleurs" />
-                <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="28,0,0,20" Text="Ne sert que sans casque. Windows peut alors baisser le son des autres applications." />
+                <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="28,0,0,10" Text="Ne sert que sans casque. Windows peut alors baisser le son des autres applications." />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,2"><TextBlock Text="Terminer seul" Width="130" VerticalAlignment="Center" />
+                    <ComboBox x:Name="Fin" Width="200" AutomationProperties.Name="Terminer seul après un silence"><ComboBoxItem Tag="60" Content="Après une heure" /><ComboBoxItem Tag="30" Content="Après 30 minutes" /><ComboBoxItem Tag="120" Content="Après deux heures" /><ComboBoxItem Tag="0" Content="Jamais" /></ComboBox></StackPanel>
+                <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,2,0,20" Text="Si personne n'a dit un mot de tout ce temps : l'écoute a sans doute été oubliée." />
 
                 <TextBlock Text="Affichage" FontWeight="SemiBold" />
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,8"><TextBlock Text="Thème" Width="130" VerticalAlignment="Center" />

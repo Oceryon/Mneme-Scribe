@@ -1,5 +1,17 @@
 # Nouveautés
 
+## 1.5.0 - 25/12/2026
+
+- **Annuler** : Ctrl + Z, ou le menu, défait une correction, une voix fusionnée, un passage supprimé ou coupé. Autant de fois qu'il le faut, tant que la transcription reste affichée. Ce qui est corrigé pendant l'écoute s'annule pendant l'écoute.
+- **Couper un passage là où la voix change** : clic droit dans le texte, puis tu dis de qui est la suite, ou cette seule phrase. On peut aussi nommer une deuxième personne quand Tiron n'en a entendu qu'une.
+- **Couper son micro** pendant une réunion en ligne, sans arrêter d'écrire ce que disent les autres. Le couper dans Teams ne suffit pas : Tiron l'entendrait encore.
+- **La fois d'avant** : un lien vers la transcription précédente du même nom, pour les réunions régulières.
+- **Liste rangée par période** : aujourd'hui, hier, cette semaine, puis mois par mois.
+- **Réécoute** : reculer ou avancer de 5 secondes, avec les boutons ou Alt + flèches, même pendant une correction.
+- **Écoute oubliée** : elle se termine seule après une heure sans un mot. Le délai se règle.
+- **Disque plein** ou débranché : seul l'enregistrement du son s'arrête, le texte continue.
+- Dans une fenêtre étroite, le titre et les boutons ont plus de place.
+
 ## 1.4.0 - 25/12/2026
 
 **Mnémé Scribe s'appelle désormais Tiron**, du nom du secrétaire de Cicéron.

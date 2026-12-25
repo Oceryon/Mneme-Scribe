@@ -66,7 +66,7 @@ static class Suite
     static int Capter(string modeles, string fichier, MMDevice cible)
     {
         var bande = Path.Combine(Path.GetTempPath(), "tiron-banc.wav");
-        using var s = new Session(new Modeles(modeles), new Reunion { Titre = "Banc" }, [Voie.Ordinateur], new Reglage(null), bande);
+        using var s = new Session(new Modeles(modeles), new Reunion { Titre = "Banc" }, [Voie.Ordinateur], new Reglage(null), File.Create(bande));
         using var prise = new Captation(true, cible.ID);
         var chrono = Stopwatch.StartNew(); var retards = new List<double>(); var apercus = 0;
         s.Apercu += (_, t) => { if (t.Length > 0 && ++apercus % 4 == 1) Console.WriteLine($"   {chrono.Elapsed.TotalSeconds:0.0} … {t}"); };

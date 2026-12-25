@@ -31,7 +31,8 @@ public sealed class Session : IDisposable
     readonly object _signal = new();
     volatile Corrections _corrections;
     readonly Thread _ecoute, _ecriture;
-    readonly WaveFileWriter? _bande;
+    WaveFileWriter? _bande;
+    readonly Stream? _flux;
     volatile Homophones _invites = new([]);
     volatile string? _seulAutre;
     bool _plusRien, _abandon;
@@ -55,6 +56,8 @@ public sealed class Session : IDisposable
     public event Action<Replique>? Retiree;
     /// <summary>Ce qui est en train de se dire, réécrit au fur et à mesure ; vide quand le passage est fini.</summary>
     public event Action<Voie, string>? Apercu;
+    /// <summary>Le son ne peut plus être enregistré (disque plein ou débranché) ; le texte, lui, continue.</summary>
+    public event Action<Exception>? SonPerdu;
     /// <summary>La transcription ne peut pas continuer.</summary>
     public event Action<Exception>? Erreur;
 
@@ -78,8 +81,8 @@ public sealed class Session : IDisposable
     /// <summary>Durée reçue sur la piste la plus avancée, en secondes.</summary>
     public double Position => _pistes.Values.Max(p => Interlocked.Read(ref p.Recus)) / (double)Hz;
 
-    /// <param name="bande">Fichier WAV où garder le son, ou null.</param>
-    public Session(Modeles modeles, Reunion reunion, IReadOnlyList<Voie> voies, Reglage reglage, string? bande = null, bool apercus = true)
+    /// <param name="bande">Où garder le son, en WAV, ou null. La session le ferme.</param>
+    public Session(Modeles modeles, Reunion reunion, IReadOnlyList<Voie> voies, Reglage reglage, Stream? bande = null, bool apercus = true)
     {
         (Reunion, _reglage, _apercus) = (reunion, reglage, apercus);
         _corrections = new(reglage.Corrections ?? []);
@@ -87,6 +90,7 @@ public sealed class Session : IDisposable
         _empreintes = new(modeles);
         foreach (var v in voies) _pistes[v] = new(v, new(modeles));
         // Une voie par canal : micro à gauche, ordinateur à droite.
+        _flux = bande;
         if (bande is not null) _bande = new(bande, new WaveFormat(Hz, 16, voies.Count));
         _ecoute = new(() => Garder(Ecouter)) { IsBackground = true, Name = "Écoute", Priority = ThreadPriority.AboveNormal };
         _ecriture = new(() => Garder(Ecrire)) { IsBackground = true, Name = "Écriture", Priority = ThreadPriority.BelowNormal };
@@ -134,10 +138,11 @@ public sealed class Session : IDisposable
                 if (piste.Apercu is null && _finis.Count == 0 && piste.Decoupeur.EnCours is { Son.Length: > Hz * 12 / 10 } a) { piste.Apercu = a; Monitor.PulseAll(_signal); }
             }
             // L'en-tête du WAV est remis à jour de temps en temps : après une coupure de courant, le fichier reste lisible.
-            if (dernierSoin.Elapsed > TimeSpan.FromSeconds(5)) { _bande?.Flush(); dernierSoin.Restart(); }
+            if (dernierSoin.Elapsed > TimeSpan.FromSeconds(5)) { SurLaBande(b => b.Flush()); dernierSoin.Restart(); }
         }
         foreach (var piste in _pistes.Values) foreach (var p in piste.Decoupeur.Terminer()) Finir(piste, p);
-        if (_bande is not null) { ViderBande(true); _bande.Dispose(); }
+        SurLaBande(_ => ViderBande(true));
+        FermerLaBande();
         lock (_signal) { _plusRien = true; Monitor.PulseAll(_signal); }
     }
 
@@ -156,7 +161,25 @@ public sealed class Session : IDisposable
     {
         if (_bande is null) return;
         foreach (var x in son) piste.ABande.Enqueue(x);
-        ViderBande(false);
+        SurLaBande(_ => ViderBande(false));
+    }
+
+    /// <summary>L'écriture en WAV ne ferme pas d'elle-même le fichier qu'on lui a confié.</summary>
+    void FermerLaBande() => SurLaBande(b => { b.Dispose(); _flux!.Dispose(); _bande = null; });
+
+    /// <summary>Un disque plein ou débranché ne doit coûter que le son, pas la transcription.</summary>
+    void SurLaBande(Action<WaveFileWriter> geste)
+    {
+        if (_bande is not { } b) return;
+        try { geste(b); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _bande = null;
+            foreach (var p in _pistes.Values) p.ABande.Clear();
+            // Fermer écrit encore l'en-tête : cela peut échouer aussi.
+            foreach (var f in (IDisposable[])[b, _flux!]) try { f.Dispose(); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
+            SonPerdu?.Invoke(e);
+        }
     }
 
     void ViderBande(bool tout)
@@ -299,10 +322,13 @@ public sealed class Session : IDisposable
     readonly Dictionary<int, int> _memes = [];
 
     /// <summary>« Ces deux voix sont la même personne » : vaut pour ce qui est écrit et pour la suite.</summary>
-    public void Fusionner(int de, int vers)
+    /// <returns>De quoi revenir en arrière.</returns>
+    public Action Fusionner(int de, int vers)
     {
-        if (de == vers) return;
-        lock (Reunion) { foreach (var k in _memes.Keys.ToList()) if (_memes[k] == de) _memes[k] = vers; _memes[de] = vers; _memes.Remove(vers); }
+        if (de == vers) return () => { };
+        KeyValuePair<int, int>[] avant;
+        lock (Reunion) { avant = [.. _memes]; foreach (var k in _memes.Keys.ToList()) if (_memes[k] == de) _memes[k] = vers; _memes[de] = vers; _memes.Remove(vers); }
+        return () => { lock (Reunion) { _memes.Clear(); foreach (var (k, v) in avant) _memes[k] = v; } };
     }
 
     int Personne(int voix)
@@ -370,7 +396,7 @@ public sealed class Session : IDisposable
         Abandonner();
         if (!_entrees.IsAddingCompleted) _entrees.CompleteAdding();
         _ecoute.Join(); _ecriture.Join();
-        _bande?.Dispose();
+        FermerLaBande();
         foreach (var p in _pistes.Values) p.Decoupeur.Dispose();
         _lecture.Dispose(); _empreintes.Dispose(); _entrees.Dispose();
     }

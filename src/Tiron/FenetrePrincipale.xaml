@@ -17,7 +17,8 @@
                 </Button>
                 <Button x:Name="NouvelleVersion" DockPanel.Dock="Bottom" Visibility="Collapsed" HorizontalAlignment="Stretch" Click="InstallerLaVersion" />
                 <TextBlock x:Name="ListeVide" DockPanel.Dock="Top" Style="{StaticResource Discret}" Margin="6,10" Text="Tes transcriptions apparaîtront ici." />
-                <ListBox x:Name="Liste" BorderThickness="0" Background="Transparent" SelectionChanged="ChoixDansLaListe" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Transcriptions">
+                <ListBox x:Name="Liste" BorderThickness="0" Background="Transparent" SelectionChanged="ChoixDansLaListe" ScrollViewer.HorizontalScrollBarVisibility="Disabled" IsSynchronizedWithCurrentItem="False" VirtualizingPanel.IsVirtualizingWhenGrouping="True" AutomationProperties.Name="Transcriptions">
+                    <ListBox.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource Discret}" FontSize="12" FontWeight="SemiBold" Margin="14,12,0,3" /></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListBox.GroupStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="2,5">

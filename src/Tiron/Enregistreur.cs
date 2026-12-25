@@ -25,6 +25,10 @@ sealed partial class Enregistreur : IDisposable
     public Genre Genre { get; }
     public bool EnPause { get; private set; }
     public bool Clos { get; private set; }
+    /// <summary>Le micro n'est pas transcrit, mais le son du PC l'est toujours. Couper le micro dans Teams ne le coupe pas ici.</summary>
+    public bool MicroCoupe { get; set; }
+    /// <summary>Le disque n'accepte plus le son ; le texte continue.</summary>
+    public bool SonPerdu { get; private set; }
     /// <summary>Durée du fichier à transcrire, en secondes ; 0 pour un direct.</summary>
     public double DureeDuFichier { get; }
 
@@ -77,11 +81,12 @@ sealed partial class Enregistreur : IDisposable
         }
         var seul = Genre == Genre.EnLigne && r.SeulAuMicro;
         var reglage = new Reglage(seul ? r.MonNom : null, r.ListeDesCorrections());
-        var session = await Task.Run(() => new Session(Emplacements.Modeles, Reunion, Voies, reglage, _bande, apercus: Genre != Genre.Fichier));
+        var session = await Task.Run(() => new Session(Emplacements.Modeles, Reunion, Voies, reglage, _bande is null ? null : new FileStream(_bande, FileMode.Create, FileAccess.Write, FileShare.Read), apercus: Genre != Genre.Fichier));
         session.Ajoutee += _ => Modifier();
         session.Retiree += _ => Modifier();
         session.Apercu += (v, t) => Apercu?.Invoke(v, t);
         session.Erreur += e => Erreur?.Invoke(e);
+        session.SonPerdu += e => { Emplacements.Noter(e); SonPerdu = true; };
         lock (_verrou)
         {
             foreach (var (v, son) in _avant) session.Recevoir(v, son);
@@ -117,8 +122,13 @@ sealed partial class Enregistreur : IDisposable
         FichierLu?.Invoke();
     }
 
-    void Recevoir(Voie v, float[] son)
+    /// <summary>Ce qui a été entendu pendant que le modèle se charge.</summary>
+    internal IReadOnlyList<(Voie Voie, float[] Son)> EnAttente => _avant;
+
+    internal void Recevoir(Voie v, float[] son)
     {
+        // Du silence, et non rien : les deux voies doivent rester à la même heure.
+        if (v == Voie.Micro && MicroCoupe) son = new float[son.Length];
         var fort = 0f;
         foreach (var x in son) fort = Math.Max(fort, Math.Abs(x));
         lock (_verrou)
@@ -155,7 +165,7 @@ sealed partial class Enregistreur : IDisposable
     }
 
     /// <summary>Range deux voix sous la même personne, y compris pour la suite de la réunion.</summary>
-    public void Fusionner(int de, int vers) => _session?.Fusionner(de, vers);
+    public Action? Fusionner(int de, int vers) => _session?.Fusionner(de, vers);
 
     public void Modifier() { Interlocked.Exchange(ref _modifie, 1); Change?.Invoke(); }
 

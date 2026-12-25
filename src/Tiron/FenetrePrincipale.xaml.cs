@@ -21,6 +21,8 @@ sealed class Fiche : INotifyPropertyChanged
     public string Texte { get; private set; } = "";
     /// <summary>La phrase où la recherche a trouvé, ou rien.</summary>
     public string Extrait { get; private set; } = "";
+    /// <summary>L'intertitre sous lequel elle se range.</summary>
+    public string Periode { get; set; } = "";
     string _original = "";
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -122,7 +124,11 @@ public partial class FenetrePrincipale : Window
         var mots = Recherches.Aplatir(Recherche.Text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var choisi = (Page.Content as PageTranscription)?.Reunion.Dossier;
         _parCode = true;
-        Liste.ItemsSource = _fiches.Where(f => f.Convient(mots)).OrderByDescending(f => f.Date).ToList();
+        var maintenant = DateTime.Now;
+        foreach (var f in _fiches) f.Periode = Periodes.De(f.Date, maintenant);
+        var vue = new System.Windows.Data.ListCollectionView(_fiches.Where(f => f.Convient(mots)).OrderByDescending(f => f.Date).ToList());
+        vue.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(Fiche.Periode)));
+        Liste.ItemsSource = vue;
         Liste.SelectedItem = Liste.Items.Cast<Fiche>().FirstOrDefault(f => f.Dossier == choisi);
         _parCode = false;
         ListeVide.Text = mots.Length > 0 ? "Rien de tel dans tes transcriptions." : "Tes transcriptions apparaîtront ici.";
@@ -133,10 +139,30 @@ public partial class FenetrePrincipale : Window
 
     void ChoixDansLaListe(object s, SelectionChangedEventArgs e)
     {
-        if (_parCode || Liste.SelectedItem is not Fiche f) return;
+        if (!_parCode && Liste.SelectedItem is Fiche f) Ouvrir(f);
+    }
+
+    void Ouvrir(Fiche f)
+    {
         if (f.Dossier == _direct?.Reunion.Dossier) { Aller(_direct); return; }
         if (Reunion.Ouvrir(f.Dossier) is { } r) Aller(new PageTranscription(this, r, null) { AChercher = Recherche.Text.Trim() });
         else { MessageBox.Show(this, "Cette transcription est introuvable ou illisible.", Title); _fiches.Remove(f); Filtrer(); }
+    }
+
+    /// <summary>La transcription du même nom qui a précédé celle-ci, comme celle de la semaine dernière pour une réunion régulière.</summary>
+    internal (DateTime Date, Action Ouvrir)? Precedente(Reunion r)
+    {
+        var titre = Recherches.Aplatir(r.Titre.Trim());
+        var avant = titre.Length == 0 ? null : _fiches.Where(f => f.Dossier != r.Dossier && f.Date < r.Date && Recherches.Aplatir(f.Titre.Trim()) == titre).MaxBy(f => f.Date);
+        // La liste montre ensuite où l'on est.
+        return avant is null ? null : (avant.Date, () => { Ouvrir(avant); Filtrer(); });
+    }
+
+    /// <summary>Les raccourcis valent où que soit le clavier dans la fenêtre.</summary>
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        (Page.Content as PageTranscription)?.Touche(e);
     }
 
     void Aller(object page)

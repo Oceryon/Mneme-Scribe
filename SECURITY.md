@@ -24,6 +24,10 @@ L'agenda d'Outlook classique est lu dans l'application ouverte, sans mot de pass
 
 Près de l'horloge, Tiron ne fait que regarder l'heure des réunions de l'agenda. Le micro et le son du PC restent fermés jusqu'à ce que tu lances une transcription. L'ouverture avec Windows est une ligne du registre de ton compte, retirée avec l'option ou à la désinstallation.
 
+Le bouton du micro, pendant une réunion en ligne, remplace par du silence ce que le micro entend : rien n'en est transcrit ni enregistré. Windows peut continuer d'afficher que le micro sert.
+
+Une écoute oubliée se termine seule après une heure sans un mot. Le délai se change dans les réglages.
+
 Pour distinguer les voix, l'application calcule une empreinte de chaque voix. Elle ne sert que pendant la transcription et n'est jamais écrite sur le disque.
 
 La désinstallation retire l'application et les modèles. Tes transcriptions restent.

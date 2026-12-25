@@ -1,4 +1,4 @@
-<UserControl x:Class="Tiron.Appli.PageTranscription" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Tiron.Appli" x:Name="Racine" PreviewKeyDown="Touche">
+<UserControl x:Class="Tiron.Appli.PageTranscription" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Tiron.Appli" x:Name="Racine">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
         <DataTemplate x:Key="ModeleTour" DataType="{x:Type l:Tour}">
@@ -9,7 +9,7 @@
                 </Border>
                 <StackPanel Grid.Column="1">
                     <StackPanel Orientation="Horizontal" Margin="-6,-3,0,1">
-                        <Button Style="{StaticResource BoutonNu}" Padding="6,3" Click="MenuDuLocuteur" ToolTip="Renommer, ou corriger qui parle"><TextBlock Text="{Binding Nom}" FontWeight="SemiBold" /></Button>
+                        <Button Style="{StaticResource BoutonNu}" Padding="6,3" Click="MenuDuLocuteur" ToolTip="Renommer, ou corriger qui parle. Pour couper le passage là où la voix change : clic droit dans le texte"><TextBlock Text="{Binding Nom}" FontWeight="SemiBold" /></Button>
                         <TextBlock Text="{Binding Heure}" Style="{StaticResource Discret}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0" />
                     </StackPanel>
                     <l:Paragraphe x:Name="Texte" Tour="{Binding}" Cherche="{Binding Cherche, ElementName=Racine}" FontSize="{Binding TailleDuTexte, ElementName=Racine}" LineHeight="{Binding Interligne, ElementName=Racine}" />
@@ -31,13 +31,17 @@
     <DockPanel>
         <Grid DockPanel.Dock="Top" Margin="34,20,24,10">
             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <WrapPanel Grid.Row="1" Grid.ColumnSpan="2">
+                <TextBlock x:Name="SousTitre" Style="{StaticResource Discret}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button x:Name="Precedente" Visibility="Collapsed" Style="{StaticResource BoutonNu}" Padding="6,1" Margin="-6,0,0,0" Click="OuvrirLaPrecedente" ToolTip="La transcription précédente du même nom" AutomationProperties.Name="La fois d'avant"><TextBlock x:Name="PrecedenteTexte" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" /></Button>
+            </WrapPanel>
             <StackPanel>
                 <TextBox x:Name="Titre" FontSize="22" FontWeight="SemiBold" BorderThickness="0" Background="Transparent" Margin="-10,0,10,0" LostKeyboardFocus="TitreChange" KeyDown="ToucheDuTitre" AutomationProperties.Name="Titre" ToolTip="Clique pour renommer" />
-                <TextBlock x:Name="SousTitre" Style="{StaticResource Discret}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                 <TextBlock x:Name="Trouves" Style="{StaticResource Discret}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <Grid Width="170">
+                <Grid x:Name="CaseDeRecherche" Width="170">
 <TextBox x:Name="Chercher" ToolTip="Chercher dans cette transcription (Ctrl + F), Entrée pour la suivante" AutomationProperties.Name="Chercher dans cette transcription" TextChanged="ChercherChange" KeyDown="ToucheDeRecherche" />
 <TextBlock><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Indice}"><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=Chercher}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
 </Grid>
@@ -66,8 +70,9 @@
         <Border x:Name="BarreDirect" DockPanel.Dock="Bottom" Visibility="Collapsed" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="34,12,24,12">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="BoutonMicro" Margin="0,0,8,0" Padding="11,7" Click="CouperLeMicro" ToolTip="Couper mon micro dans Tiron. Le couper dans Teams ne suffit pas : Tiron l'entendrait encore." AutomationProperties.Name="Couper mon micro"><TextBlock x:Name="MicroIcone" Style="{StaticResource Icone}" Text="&#xE720;" /></Button>
                     <Button x:Name="BoutonMarquer" Margin="0,0,8,0" Padding="11,7" Click="MarquerMaintenant" ToolTip="Marquer ce moment comme important (Ctrl + M)" AutomationProperties.Name="Marquer ce moment"><TextBlock x:Name="MarquerIcone" Style="{StaticResource Icone}" Text="&#xE734;" /></Button>
-                    <Button x:Name="BoutonSousTitres" Margin="0,0,8,0" Padding="14,7" Click="MontrerLesSousTitres" ToolTip="Une petite fenêtre par-dessus les autres"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE7F0;" Margin="0,0,8,0" /><TextBlock Text="Sous-titres" /></StackPanel></Button>
+                    <Button x:Name="BoutonSousTitres" Margin="0,0,8,0" Padding="14,7" Click="MontrerLesSousTitres" ToolTip="Une petite fenêtre par-dessus les autres" AutomationProperties.Name="Sous-titres"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE7F0;" /><TextBlock x:Name="SousTitresTexte" Text="Sous-titres" Margin="8,0,0,0" /></StackPanel></Button>
                     <Button x:Name="BoutonPause" Margin="0,0,8,0" Padding="14,7" Click="Pause"><StackPanel Orientation="Horizontal"><TextBlock x:Name="PauseIcone" Style="{StaticResource Icone}" Text="&#xE769;" Margin="0,0,8,0" /><TextBlock x:Name="PauseTexte" Text="Pause" /></StackPanel></Button>
                     <Button x:Name="BoutonTerminer" Style="{DynamicResource AccentButtonStyle}" Padding="16,7" Click="Terminer"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icone}" Text="&#xE71A;" Margin="0,0,8,0" /><TextBlock x:Name="TerminerTexte" Text="Terminer" /></StackPanel></Button>
                 </StackPanel>
@@ -85,6 +90,8 @@
         <Border x:Name="BarreLecture" DockPanel.Dock="Bottom" Visibility="Collapsed" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="28,8,24,8">
             <DockPanel>
                 <Button x:Name="BoutonLire" Style="{StaticResource BoutonNu}" Padding="11,9" Click="LireOuArreter" ToolTip="Écouter (Ctrl + Espace)" AutomationProperties.Name="Écouter"><TextBlock x:Name="LireIcone" Style="{StaticResource Icone}" Text="&#xE768;" FontSize="18" /></Button>
+                <Button Style="{StaticResource BoutonNu}" Padding="8,9" Focusable="False" Click="Reculer" ToolTip="Reculer de 5 secondes (Alt + flèche gauche)" AutomationProperties.Name="Reculer de 5 secondes"><TextBlock Text="- 5 s" /></Button>
+                <Button Style="{StaticResource BoutonNu}" Padding="8,9" Focusable="False" Click="Avancer" ToolTip="Avancer de 5 secondes (Alt + flèche droite)" AutomationProperties.Name="Avancer de 5 secondes"><TextBlock Text="+ 5 s" /></Button>
                 <ComboBox x:Name="Vitesse" DockPanel.Dock="Right" Width="84" SelectedIndex="0" SelectionChanged="VitesseChangee" AutomationProperties.Name="Vitesse de lecture" VerticalAlignment="Center"><ComboBoxItem Content="× 1" Tag="1" /><ComboBoxItem Content="× 1,25" Tag="1.25" /><ComboBoxItem Content="× 1,5" Tag="1.5" /><ComboBoxItem Content="× 2" Tag="2" /></ComboBox>
                 <TextBlock x:Name="TempsLecture" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="14,0" Style="{StaticResource Discret}" />
                 <Slider x:Name="Curseur" VerticalAlignment="Center" Margin="10,0,0,0" IsMoveToPointEnabled="True" ValueChanged="CurseurChange" AutomationProperties.Name="Position dans l'enregistrement" />

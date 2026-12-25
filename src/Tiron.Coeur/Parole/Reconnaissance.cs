@@ -56,11 +56,10 @@ public sealed partial class Reconnaissance : IDisposable
 
     static bool FinitPhrase(string jeton) => jeton.Length > 0 && jeton[^1] is '.' or '?' or '!' or '…';
 
-    static bool Abrege(string[] jetons, int debut, int i)
-    {
-        var mot = string.Concat(jetons[debut..(i + 1)]).Replace('▁', ' ').Split(' ')[^1];
-        return mot is "M." or "MM." or "Mme." or "Dr." or "St." || mot is [var c, '.'] && char.IsUpper(c);
-    }
+    static bool Abrege(string[] jetons, int debut, int i) => EstAbrege(string.Concat(jetons[debut..(i + 1)]).Replace('▁', ' ').Split(' ')[^1]);
+
+    /// <summary>Un mot dont le point ne finit pas la phrase.</summary>
+    internal static bool EstAbrege(string mot) => mot is "M." or "MM." or "Mme." or "Dr." or "St." || mot is [var c, '.'] && char.IsUpper(c);
 
     /// <summary>Espaces en trop, espace insécable devant ? ! ; et rejet de ce qui n'est pas en alphabet latin.</summary>
     internal static string Soigner(string texte)

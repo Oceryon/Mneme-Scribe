@@ -87,7 +87,10 @@ public sealed class Paragraphe : TextBlock
 
     public Tour? Tour { get => (Tour?)GetValue(TourProperty); set => SetValue(TourProperty, value); }
     public string Cherche { get => (string)GetValue(ChercheProperty); set => SetValue(ChercheProperty, value); }
+    public static readonly RoutedEvent ClicDroitEvent = EventManager.RegisterRoutedEvent("ClicDroit", RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(Paragraphe));
     public Replique? Cliquee { get; private set; }
+    /// <summary>Où, dans le texte de la réplique cliquée.</summary>
+    public int Position { get; private set; }
 
     public Paragraphe()
     {
@@ -131,5 +134,21 @@ public sealed class Paragraphe : TextBlock
         base.OnMouseLeftButtonUp(e);
         for (var x = e.OriginalSource as TextElement; x is not null; x = x.Parent as TextElement)
             if (x.Tag is Replique r) { Cliquee = r; RaiseEvent(new(ClicEvent, this)); return; }
+    }
+
+    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseRightButtonUp(e);
+        if (Situer(e.GetPosition(this))) { RaiseEvent(new(ClicDroitEvent, this)); e.Handled = true; }
+    }
+
+    /// <summary>Retient la réplique et la lettre qui se trouvent à ce point ; faux si le paragraphe est vide.</summary>
+    internal bool Situer(Point point)
+    {
+        if (GetPositionFromPoint(point, true) is not { } ou) return false;
+        if (Inlines.OfType<Span>().Where(s => s.Tag is Replique && s.ContentStart.CompareTo(ou) <= 0).LastOrDefault() is not { } phrase) return false;
+        Cliquee = (Replique)phrase.Tag;
+        Position = new TextRange(phrase.ContentStart, ou.CompareTo(phrase.ContentEnd) > 0 ? phrase.ContentEnd : ou).Text.Length;
+        return true;
     }
 }

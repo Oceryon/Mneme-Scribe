@@ -85,6 +85,8 @@ sealed class Reglages
     public bool RetraitExplique { get; set; }
     /// <summary>Au-delà de ce nombre de jours, un enregistrement audio va à la Corbeille ; 0 pour les garder.</summary>
     public int JoursDuSon { get; set; }
+    /// <summary>Une écoute oubliée se termine seule après ce nombre de minutes sans un mot ; 0 pour ne jamais le faire.</summary>
+    public int MinutesAvantLaFin { get; set; } = 60;
     public bool LireOutlook { get; set; } = true;
     /// <summary>Adresses des agendas en ligne, chiffrées pour ce compte Windows : qui en a une peut lire l'agenda.</summary>
     public string? AgendasProteges { get; set; }
