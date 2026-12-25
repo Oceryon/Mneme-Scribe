@@ -17,7 +17,7 @@ Il n'y a ni compte, ni statistiques d'usage, ni rapport d'erreur automatique.
 
 - Les transcriptions, et l'enregistrement si tu as choisi de le garder : `Documents\Mnémé Scribe`, en clair. Si ton dossier Documents est synchronisé (OneDrive par exemple), elles le seront aussi : le dossier se change dans les réglages.
 - Les enregistrements audio peuvent aller d'eux-mêmes à la Corbeille après un délai, à choisir dans les réglages. Par défaut, ils sont gardés.
-- Avec elles, ce que l'agenda dit de la réunion choisie : titre, lieu, invités, ordre du jour. Les autres réunions ne sont jamais écrites sur le disque.
+- Avec elles, ce que l'agenda dit de la réunion choisie : titre, lieu, invités, ordre du jour ; et tes notes. Les autres réunions ne sont jamais écrites sur le disque.
 - Les réglages, les modèles et le journal des erreurs : `%LocalAppData%\Mneme`.
 
 L'agenda d'Outlook classique est lu dans l'application ouverte, sans mot de passe ni connexion ; cela se coupe dans les réglages. L'adresse d'un agenda en ligne ouvre cet agenda à qui la connaît : elle est chiffrée pour ton compte Windows, et n'apparaît jamais dans le journal des erreurs.

@@ -23,6 +23,7 @@
                             <StackPanel Margin="2,5">
                                 <TextBlock Text="{Binding Titre}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Discret}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding Extrait}" FontSize="12" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Extrait}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

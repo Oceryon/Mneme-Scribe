@@ -45,6 +45,8 @@ public sealed class Reunion
     public string Lieu { get; set; } = "";
     /// <summary>La description de la réunion dans l'agenda, ou ce que la personne en a écrit.</summary>
     public string OrdreDuJour { get; set; } = "";
+    /// <summary>Ce que la personne a noté elle-même, pendant ou après.</summary>
+    public string Notes { get; set; } = "";
     /// <summary>Moments marqués comme importants, en secondes depuis le début.</summary>
     public List<double> Moments { get; set; } = [];
     public List<Locuteur> Locuteurs { get; set; } = [];
@@ -73,6 +75,20 @@ public sealed class Reunion
             if (i >= 0) trouves.Add(i);
         }
         return trouves;
+    }
+
+    /// <summary>Applique des corrections à tout le texte. Rend les passages changés avec leur ancien texte, pour pouvoir revenir en arrière.</summary>
+    public List<(Replique Passage, string Avant)> Corriger(Parole.Corrections corrections)
+    {
+        var changes = new List<(Replique, string)>();
+        foreach (var r in Repliques)
+        {
+            var neuf = corrections.Appliquer(r.Texte);
+            if (neuf == r.Texte) continue;
+            changes.Add((r, r.Texte));
+            r.Texte = neuf;
+        }
+        return changes;
     }
 
     /// <summary>Combien de temps chacun a parlé, le plus bavard d'abord.</summary>

@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 1.3.0 - 25/12/2026
+
+- **Marquer un moment sans quitter la réunion** : Ctrl + Alt + M fonctionne depuis Teams ou toute autre application, le temps de l'écoute. Un message bref le confirme, sans un son.
+- **Mes notes** : un volet pour écrire pendant la réunion ou après. Les notes sont reprises dans la recherche, les exports et la copie pour un compte rendu.
+- **Recherche** : la liste montre la phrase où le mot a été trouvé.
+- **Corriger avec mes mots** : une ancienne transcription profite des corrections apprises depuis, et cela s'annule.
+
 ## 1.2.0 - 25/12/2026
 
 - **Elle apprend de tes corrections.** Corrige un nom ou un sigle dans le texte : elle propose de toujours l'écrire ainsi, ici et dans les prochaines transcriptions.

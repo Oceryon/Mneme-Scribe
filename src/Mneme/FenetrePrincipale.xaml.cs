@@ -19,7 +19,18 @@ sealed class Fiche : INotifyPropertyChanged
     public string Detail { get; private set; } = "";
     /// <summary>Tout ce qui se cherche, déjà sans accents ni majuscules.</summary>
     public string Texte { get; private set; } = "";
+    /// <summary>La phrase où la recherche a trouvé, ou rien.</summary>
+    public string Extrait { get; private set; } = "";
+    string _original = "";
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public bool Convient(string[] mots)
+    {
+        if (!mots.All(Texte.Contains)) return false;
+        var extrait = Recherches.Extrait(Texte, _original, mots, Titre.Length);
+        if (extrait != Extrait) { Extrait = extrait; PropertyChanged?.Invoke(this, new(nameof(Extrait))); }
+        return true;
+    }
 
     public static Fiche De(Reunion r) { var f = new Fiche { Dossier = r.Dossier, Date = r.Date }; f.Relire(r); return f; }
 
@@ -29,7 +40,8 @@ sealed class Fiche : INotifyPropertyChanged
         {
             Titre = r.Titre.Length > 0 ? r.Titre : "Sans titre";
             Detail = r.EnCours ? "En cours…" : $"{Date:dd/MM/yyyy HH'h'mm} · {Duree(r.Duree)}";
-            Texte = Recherches.Aplatir(Titre + "\n" + string.Join("\n", r.Repliques.Select(x => x.Texte)) + "\n" + string.Join("\n", r.Locuteurs.Select(l => l.Nom).Concat(r.Invites)) + "\n" + r.Lieu + "\n" + r.OrdreDuJour);
+            _original = Titre + "\n" + string.Join("\n", r.Repliques.Select(x => x.Texte)) + "\n" + string.Join("\n", r.Locuteurs.Select(l => l.Nom).Concat(r.Invites)) + "\n" + r.Lieu + "\n" + r.OrdreDuJour + "\n" + r.Notes;
+            Texte = Recherches.Aplatir(_original);
         }
         PropertyChanged?.Invoke(this, new(null));
     }
@@ -110,7 +122,7 @@ public partial class FenetrePrincipale : Window
         var mots = Recherches.Aplatir(Recherche.Text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var choisi = (Page.Content as PageTranscription)?.Reunion.Dossier;
         _parCode = true;
-        Liste.ItemsSource = _fiches.Where(f => mots.All(f.Texte.Contains)).OrderByDescending(f => f.Date).ToList();
+        Liste.ItemsSource = _fiches.Where(f => f.Convient(mots)).OrderByDescending(f => f.Date).ToList();
         Liste.SelectedItem = Liste.Items.Cast<Fiche>().FirstOrDefault(f => f.Dossier == choisi);
         _parCode = false;
         ListeVide.Text = mots.Length > 0 ? "Rien de tel dans tes transcriptions." : "Tes transcriptions apparaîtront ici.";
@@ -199,6 +211,7 @@ public partial class FenetrePrincipale : Window
         Rafraichir(e.Reunion);
         if (montrer) Aller(page);
         Filtrer();
+        if (genre != Genre.Fichier) { RaccourciActif = Brancher(true); page.Redessiner(); }
         try { await e.DemarrerAsync(); }
         catch (Exception x)
         {
@@ -223,6 +236,33 @@ public partial class FenetrePrincipale : Window
         page.DetailsChanges();
     }
 
+    // ---- Ctrl + Alt + M, quelle que soit la fenêtre devant ----
+
+    const int Marquer = 1, AppelDeRaccourci = 0x312;
+    System.Windows.Interop.HwndSource? _source;
+
+    /// <summary>Faux si une autre application a déjà pris ce raccourci.</summary>
+    internal bool RaccourciActif { get; private set; }
+
+    /// <summary>Le raccourci n'est pris que le temps d'une écoute : le reste du temps, il est aux autres.</summary>
+    bool Brancher(bool oui)
+    {
+        var h = new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
+        if (_source is null) { _source = System.Windows.Interop.HwndSource.FromHwnd(h); _source.AddHook(Entendre); }
+        UnregisterHotKey(h, Marquer);
+        const uint Alt = 1, Ctrl = 2, SansRepetition = 0x4000;
+        return oui && RegisterHotKey(h, Marquer, Alt | Ctrl | SansRepetition, 'M');
+    }
+
+    nint Entendre(nint h, int message, nint w, nint l, ref bool traite)
+    {
+        if (message == AppelDeRaccourci && w == Marquer) { traite = true; _direct?.MarquerDeLoin(); }
+        return 0;
+    }
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")] [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] private static partial bool RegisterHotKey(nint fenetre, int numero, uint avec, uint touche);
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")] [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] private static partial bool UnregisterHotKey(nint fenetre, int numero);
+
     /// <summary>Attire l'œil sur la barre des tâches, sans prendre le premier plan.</summary>
     internal void Clignoter() { if (!IsActive) FlashWindow(new System.Windows.Interop.WindowInteropHelper(this).Handle, true); }
     [System.Runtime.InteropServices.LibraryImport("user32.dll")] [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] private static partial bool FlashWindow(nint fenetre, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] bool inverser);
@@ -230,6 +270,7 @@ public partial class FenetrePrincipale : Window
     internal void DirectTermine(PageTranscription page)
     {
         if (ReferenceEquals(_direct, page)) _direct = null;
+        RaccourciActif = Brancher(false);
         Rafraichir(page.Reunion);
         if (_fermer) { Close(); return; }
         if (_file.TryDequeue(out var suivant)) _ = LancerAsync(Genre.Fichier, suivant, montrer: ReferenceEquals(Page.Content, page));

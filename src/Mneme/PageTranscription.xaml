@@ -42,6 +42,7 @@
 <TextBlock><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Indice}"><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=Chercher}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
 </Grid>
                 <Button Style="{StaticResource BoutonNu}" Margin="8,0,0,0" ToolTip="La réunion : invités, lieu, ordre du jour" AutomationProperties.Name="La réunion" Click="Details"><TextBlock Style="{StaticResource Icone}" Text="&#xE946;" /></Button>
+                <Button Style="{StaticResource BoutonNu}" ToolTip="Mes notes" AutomationProperties.Name="Mes notes" Click="MontrerLesNotes"><TextBlock Style="{StaticResource Icone}" Text="&#xE70B;" /></Button>
                 <Button Style="{StaticResource BoutonNu}" ToolTip="Copier tout le texte" AutomationProperties.Name="Copier" Click="Copier"><TextBlock x:Name="CopierIcone" Style="{StaticResource Icone}" Text="&#xE8C8;" /></Button>
                 <Button Style="{StaticResource BoutonNu}" ToolTip="Exporter : Word, texte, Markdown, sous-titres" AutomationProperties.Name="Exporter" Click="Exporter"><TextBlock Style="{StaticResource Icone}" Text="&#xEDE1;" /></Button>
                 <Button Style="{StaticResource BoutonNu}" ToolTip="Plus" AutomationProperties.Name="Plus" Click="Plus"><TextBlock Style="{StaticResource Icone}" Text="&#xE712;" /></Button>
@@ -96,6 +97,14 @@
                 <TextBlock x:Name="ApercuOrdinateur" Style="{StaticResource Discret}" Visibility="Collapsed" />
                 <TextBlock x:Name="ApercuMicro" Style="{StaticResource Discret}" Visibility="Collapsed" />
             </StackPanel>
+        </Border>
+
+        <Border x:Name="VoletNotes" DockPanel.Dock="Right" Visibility="Collapsed" Width="280" Margin="0,0,24,14">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Mes notes" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Discret}" FontSize="12" Margin="0,6,0,0" Text="Enregistrées au fil de la frappe, et reprises dans les exports." />
+                <TextBox x:Name="Notes" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" SpellCheck.IsEnabled="True" Language="fr-FR" FontSize="14" TextChanged="NotesChangees" AutomationProperties.Name="Mes notes sur cette réunion" />
+            </DockPanel>
         </Border>
 
         <Grid>

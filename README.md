@@ -20,7 +20,7 @@ Transcrit en français, en direct, ce qui se dit dans ton micro et sur ton PC. C
 
 Si ton agenda est lisible, la réunion en cours est reconnue : la transcription en reprend le titre, les invités et l'ordre du jour, et tu nommes les voix d'un clic parmi les invités. Outlook classique est lu sur place quand il est ouvert. Le nouvel Outlook, Google, iCloud ou Infomaniak le sont par leur adresse de partage `.ics`, à donner dans les réglages. Si tu l'actives, Mnémé reste près de l'horloge et te propose de transcrire les réunions qui commencent.
 
-Pendant l'écoute, le texte s'affiche au fil de la parole, et une fenêtre de sous-titres peut rester devant les autres. Une étoile marque un moment important. Ensuite, tu corriges, tu nommes les personnes, tu réécoutes un passage d'un clic, tu cherches dans toutes tes transcriptions, et tu exportes vers Word, texte, Markdown ou sous-titres (SRT, VTT). « Copier pour un compte rendu » ajoute au texte une consigne, à coller dans l'assistant d'IA de ton choix.
+Pendant l'écoute, le texte s'affiche au fil de la parole, et une fenêtre de sous-titres peut rester devant les autres. Ctrl + Alt + M marque un moment important sans quitter ta réunion, et un volet reçoit tes notes. Ensuite, tu corriges, tu nommes les personnes, tu réécoutes un passage d'un clic, tu cherches dans toutes tes transcriptions, et tu exportes vers Word, texte, Markdown ou sous-titres (SRT, VTT). « Copier pour un compte rendu » ajoute au texte une consigne, à coller dans l'assistant d'IA de ton choix.
 
 ![Transcription en cours, avec la phrase provisoire en bas](docs/images/direct-sombre.png)
 

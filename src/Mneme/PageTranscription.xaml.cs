@@ -30,6 +30,7 @@ public partial class PageTranscription : UserControl
     FenetreSousTitres? _sousTitres;
     bool _suivre = true, _parCode, _lit, _lecteurOuvert;
     int _redessin, _trouve = -1;
+    readonly DispatcherTimer _frappe = new() { Interval = TimeSpan.FromSeconds(1) };
     bool _silenceSignale;
     /// <summary>Dix minutes sans un mot : la réunion est sans doute finie, et l'écoute oubliée.</summary>
     const double SilenceSuspect = 600;
@@ -47,6 +48,9 @@ public partial class PageTranscription : UserControl
         (_fenetre, Reunion, _direct) = (fenetre, reunion, direct);
         Titre.Text = reunion.Titre;
         Liste.ItemsSource = _tours;
+        _parCode = true; Notes.Text = reunion.Notes; _parCode = false;
+        VoletNotes.Visibility = reunion.Notes.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _frappe.Tick += (_, _) => EnregistrerLesNotes();
         Liste.AddHandler(Paragraphe.ClicEvent, new RoutedEventHandler(Ecouter));
         _horloge.Tick += (_, _) => Battre();
         _lecteur.MediaEnded += (_, _) => { Arreter(); _lecteur.Position = TimeSpan.Zero; };
@@ -66,6 +70,7 @@ public partial class PageTranscription : UserControl
     internal void Quitter()
     {
         FinirLaSaisie();
+        EnregistrerLesNotes();
         Arreter();
         if (_direct is null) { _lecteur.Close(); _lecteurOuvert = false; }
     }
@@ -97,6 +102,7 @@ public partial class PageTranscription : UserControl
         Progression.Visibility = fichier ? Visibility.Visible : Visibility.Collapsed;
         BoutonPause.Visibility = BoutonMarquer.Visibility = BoutonSousTitres.Visibility = Voyant.Visibility = Chrono.Visibility = direct && !fichier ? Visibility.Visible : Visibility.Collapsed;
         TerminerTexte.Text = fichier ? "Arrêter là" : "Terminer";
+        BoutonMarquer.ToolTip = "Marquer ce moment comme important (Ctrl + M" + (_fenetre.RaccourciActif ? ", ou Ctrl + Alt + M depuis n'importe quelle application)" : ")");
         NiveauMicro.Visibility = _direct?.Genre is Genre.EnLigne or Genre.SurPlace ? Visibility.Visible : Visibility.Collapsed;
         NiveauOrdinateur.Visibility = _direct?.Genre is Genre.EnLigne or Genre.Ordinateur ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -227,7 +233,41 @@ public partial class PageTranscription : UserControl
         await TerminerAsync();
     }
 
+    // ---- Notes ----
+
+    void MontrerLesNotes(object s, RoutedEventArgs e)
+    {
+        VoletNotes.Visibility = VoletNotes.IsVisible ? Visibility.Collapsed : Visibility.Visible;
+        if (VoletNotes.Visibility == Visibility.Visible) Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { Notes.Focus(); Notes.CaretIndex = Notes.Text.Length; });
+    }
+
+    void NotesChangees(object s, TextChangedEventArgs e)
+    {
+        if (_parCode) return;
+        lock (Reunion) Reunion.Notes = Notes.Text.ReplaceLineEndings("\n");
+        _frappe.Stop(); _frappe.Start();
+    }
+
+    /// <summary>Une seconde après la dernière lettre, ou en quittant la page.</summary>
+    void EnregistrerLesNotes()
+    {
+        if (!_frappe.IsEnabled) return;
+        _frappe.Stop();
+        Enregistrer();
+    }
+
     // ---- Moments importants ----
+
+    FenetreMarque? _marque;
+
+    /// <summary>Marque sans revenir à Mnémé, et le confirme par-dessus la réunion.</summary>
+    internal void MarquerDeLoin()
+    {
+        if (_direct is not { } d || DeFichier || EnClôture) return;
+        MarquerMaintenant(this, new());
+        _marque?.Close();
+        (_marque = new(Reunion.Heure(d.Position))).Show();
+    }
 
     async void MarquerMaintenant(object s, RoutedEventArgs e)
     {
@@ -281,8 +321,24 @@ public partial class PageTranscription : UserControl
         {
             Reglages.Actuels.Apprendre(entendu, ecrit);
             _direct?.Apprendre();
-            var regle = new Mneme.Parole.Corrections([(entendu, ecrit)]);
-            lock (Reunion) foreach (var r in Reunion.Repliques) r.Texte = regle.Appliquer(r.Texte);
+            lock (Reunion) Reunion.Corriger(new([(entendu, ecrit)]));
+            Enregistrer();
+        });
+    }
+
+    /// <summary>Une transcription d'avant profite des mots appris depuis.</summary>
+    void CorrigerAvecMesMots()
+    {
+        FinirLaSaisie();
+        List<(Replique Passage, string Avant)> changes;
+        var mots = new Mneme.Parole.Corrections(Reglages.Actuels.ListeDesCorrections());
+        lock (Reunion) changes = Reunion.Corriger(mots);
+        if (changes.Count == 0) { Offrir("Rien à corriger ici : tes mots y sont déjà bien écrits, ou n'y sont pas.", "Compris"); return; }
+        Enregistrer();
+        Offrir($"{(changes.Count == 1 ? "Une phrase corrigée" : $"{changes.Count} phrases corrigées")} avec tes mots.", "Garder", "Annuler", () =>
+        {
+            // Une phrase reprise à la main entre-temps reste comme elle est.
+            lock (Reunion) foreach (var (p, avant) in changes) if (p.Texte == mots.Appliquer(avant)) p.Texte = avant;
             Enregistrer();
         });
     }
@@ -612,6 +668,7 @@ public partial class PageTranscription : UserControl
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)s };
         if (_tours.Count > 0) Ajouter(menu, "Copier pour un compte rendu par une IA", CopierPourUnCompteRendu);
+        if (_direct is null && _tours.Count > 0 && Reglages.Actuels.ListeDesCorrections().Count > 0) Ajouter(menu, "Corriger avec mes mots", CorrigerAvecMesMots);
         if (_tours.Where(t => t.Marque).ToList() is { Count: > 0 } marques)
         {
             var moments = new MenuItem { Header = "Moments importants" }; menu.Items.Add(moments);
@@ -645,6 +702,8 @@ public partial class PageTranscription : UserControl
     void Effacer()
     {
         if (MessageBox.Show(_fenetre, $"Mettre « {Reunion.Titre} » à la Corbeille, texte et enregistrement compris ?", "Mnémé Scribe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        // Une note encore en attente recréerait le dossier derrière la Corbeille.
+        _frappe.Stop();
         Arreter(); _lecteur.Close(); _lecteurOuvert = false;
         if (Jeter(() => FileSystem.DeleteDirectory(Reunion.Dossier, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin))) _fenetre.Oublier(Reunion);
     }

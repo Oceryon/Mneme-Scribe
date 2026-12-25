@@ -29,7 +29,7 @@ public static class Exports
         2. les décisions prises ;
         3. les actions à mener : qui, quoi, pour quand ;
         4. les points restés ouverts.
-        N'écris que ce qui a été dit. La transcription contient des erreurs, surtout sur les noms et les chiffres : signale ce qui te paraît douteux au lieu de le deviner. Une rubrique sans matière se dit vide. Les invités ne sont pas forcément venus. Une étoile (★) marque un moment jugé important pendant la réunion.
+        N'écris que ce qui a été dit. La transcription contient des erreurs, surtout sur les noms et les chiffres : signale ce qui te paraît douteux au lieu de le deviner. Une rubrique sans matière se dit vide. Les invités ne sont pas forcément venus. Les notes, s'il y en a, ont été prises à la main : en cas de doute, elles l'emportent sur la transcription. Une étoile (★) marque un moment jugé important pendant la réunion.
 
         """;
 
@@ -45,6 +45,7 @@ public static class Exports
         if (r.Lieu.Length > 0) yield return ("Lieu", r.Lieu);
         if (r.Invites.Count > 0) yield return ("Invités", string.Join(", ", r.Invites));
         if (r.OrdreDuJour.Length > 0) yield return ("Ordre du jour", r.OrdreDuJour);
+        if (r.Notes.Trim().Length > 0) yield return ("Notes", r.Notes.Trim());
     }
 
     public static string Texte(Reunion r)

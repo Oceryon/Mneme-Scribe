@@ -83,4 +83,26 @@ public class EssaisDuSuivi
         Assert.NotNull(RendezVous.AProposer([reunion with { Invites = [], Lieu = "Teams" }], h));
         Assert.Null(RendezVous.AProposer([reunion with { Ecarte = true }], h));
     }
+
+    [Fact]
+    public void Les_notes_accompagnent_les_exports()
+    {
+        var r = Exemple();
+        Assert.DoesNotContain("Notes :", Exports.Texte(r));
+        r.Notes = " Rappeler Léa\nBudget à revoir\n ";
+        Assert.Contains("Notes : \r\nRappeler Léa\r\nBudget à revoir\r\n", Exports.Texte(r));
+        Assert.Contains("**Notes**", Exports.Markdown(r));
+    }
+
+    [Fact]
+    public void Corrige_une_ancienne_transcription_et_sait_revenir_en_arriere()
+    {
+        var r = Exemple();
+        r.Repliques[1].Texte = "On passe par jit si demain.";
+        var changes = r.Corriger(new([("jit si", "Jitsi")]));
+        var (passage, avant) = Assert.Single(changes);
+        Assert.Equal("On passe par Jitsi demain.", passage.Texte);
+        Assert.Equal("On passe par jit si demain.", avant);
+        Assert.Empty(r.Corriger(new([("jit si", "Jitsi")])));
+    }
 }
