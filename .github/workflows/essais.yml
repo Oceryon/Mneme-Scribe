@@ -1,0 +1,38 @@
+# À chaque changement : compilation sans avertissement, puis essais avec les vrais modèles,
+# téléchargés par le code de l'application elle-même.
+name: Essais
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  essais:
+    name: Compilation et essais
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      MNEME_MODELES: ${{ github.workspace }}\modeles
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Compiler, sans aucun avertissement
+        run: dotnet build Mneme.slnx -c Release --nologo -warnaserror
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: modeles
+          key: ${{ hashFiles('src/Mneme.Coeur/Parole/Modeles.cs') }}
+      - name: Prendre les modèles
+        run: dotnet run --project outils/Banc -c Release --no-build -- modeles modeles
+      - name: Essayer
+        run: dotnet test --project tests/Mneme.Tests -c Release --no-build

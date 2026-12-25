@@ -1,0 +1,105 @@
+{
+  "Version": 1,
+  "Titre": "Fête du quartier : préparation",
+  "Date": "2026-12-14T18:30:00",
+  "Duree": 59.8,
+  "EnCours": false,
+  "Audio": null,
+  "Locuteurs": [
+    {
+      "Id": 0,
+      "Nom": "Moi"
+    },
+    {
+      "Id": 1,
+      "Nom": "Léa Fontaine"
+    },
+    {
+      "Id": 2,
+      "Nom": "Karim Belkacem"
+    },
+    {
+      "Id": 3,
+      "Nom": "Hugo Marchand"
+    }
+  ],
+  "Repliques": [
+    {
+      "Debut": 0.6,
+      "Fin": 5.7,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Bonjour à tous. On commence par la fête du quartier, puis on parlera du budget."
+    },
+    {
+      "Debut": 6.4,
+      "Fin": 10.72,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Pour la fête, la mairie nous prête douze tables et la petite scène."
+    },
+    {
+      "Debut": 11.42,
+      "Fin": 16.26,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Il manque encore les barnums, et quelqu'un pour les monter le samedi matin."
+    },
+    {
+      "Debut": 16.96,
+      "Fin": 22.18,
+      "Voie": "Micro",
+      "Locuteur": 0,
+      "Texte": "Je peux demander au club de sport. L'an dernier, ils nous en avaient prêté trois."
+    },
+    {
+      "Debut": 22.88,
+      "Fin": 26.3,
+      "Voie": "Ordinateur",
+      "Locuteur": 3,
+      "Texte": "Et s'il pleut, est-ce qu'on a une solution de repli ?"
+    },
+    {
+      "Debut": 27.0,
+      "Fin": 31.2,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Oui, la salle des fêtes est réservée tout le week-end, au cas où."
+    },
+    {
+      "Debut": 31.9,
+      "Fin": 35.19,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Très bien. Pour le budget, il nous reste 840 euros."
+    },
+    {
+      "Debut": 35.89,
+      "Fin": 42.15,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Je propose d'en garder 200 pour les imprévus, et de mettre le reste dans la sono et les boissons."
+    },
+    {
+      "Debut": 42.85,
+      "Fin": 47.36,
+      "Voie": "Ordinateur",
+      "Locuteur": 3,
+      "Texte": "Ça me va. Je m'occupe de l'affiche, je vous l'envoie avant jeudi soir."
+    },
+    {
+      "Debut": 48.06,
+      "Fin": 52.71,
+      "Voie": "Micro",
+      "Locuteur": 0,
+      "Texte": "Parfait. Je note : barnums pour moi, affiche pour Hugo, sono pour Karim."
+    },
+    {
+      "Debut": 53.41,
+      "Fin": 57.08,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "On se retrouve lundi prochain, même heure. Merci à tous !"
+    }
+  ]
+}

@@ -1,3 +1,54 @@
+<p align="center"><img src="docs/images/icone.png" width="96" alt=""></p>
+
 # Mnémé Scribe
 
-Transcription en français, en direct, sur ton PC et nulle part ailleurs. En construction.
+Transcrit en français, en direct, ce qui se dit dans ton micro et sur ton PC. Comme la transcription de Teams, mais avec n'importe quel logiciel de réunion, et sans que rien ne quitte ton ordinateur.
+
+**[Télécharger pour Windows](https://github.com/Oceryon/Mneme-Scribe/releases/latest/download/MnemeScribe-win-Setup.exe)** · [Nouveautés](CHANGELOG.md) · [Vie privée](SECURITY.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/relire-sombre.png">
+  <img src="docs/images/relire-clair.png" alt="Une réunion transcrite : chaque personne a sa couleur, son nom et l'heure de ses phrases">
+</picture>
+
+## Ce qu'elle fait
+
+- **Réunion en ligne** : Teams, Zoom, Discord, Jitsi… Ton micro et le son du PC sont écoutés séparément, donc tes phrases portent toujours ton nom.
+- **Discussion dans la pièce** : le micro seul, avec les voix distinguées.
+- **Ce que joue le PC** : une vidéo, un webinaire, la radio.
+- **Fichier audio ou vidéo** : une heure de son prend quelques minutes.
+
+Pendant l'écoute, le texte s'affiche au fil de la parole, et une fenêtre de sous-titres peut rester devant les autres. Ensuite, tu corriges, tu nommes les personnes, tu réécoutes un passage d'un clic, tu cherches dans toutes tes transcriptions, et tu exportes vers Word, texte, Markdown ou sous-titres (SRT, VTT).
+
+![Transcription en cours, avec la phrase provisoire en bas](docs/images/direct-sombre.png)
+
+## Installer
+
+Il faut Windows 10 (version 2004) ou 11 en 64 bits, environ 1,5 Go de place et 8 Go de mémoire. Aucune carte graphique particulière.
+
+1. Lance `MnemeScribe-win-Setup.exe`. L'application n'est pas signée : si Windows affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires » puis « Exécuter quand même ».
+2. Au premier lancement, elle télécharge ses modèles de parole (700 Mo). Ensuite, elle marche sans connexion.
+
+Les versions suivantes se proposent d'elles-mêmes dans l'application.
+
+## Ce qu'il faut savoir
+
+- **Elle se trompe parfois.** Environ un mot sur vingt sur une voix claire, davantage dans le bruit ou quand on se coupe la parole. Les noms propres et les sigles se corrigent une fois pour toutes dans les réglages. [Le détail des mesures](docs/mesures.md).
+- **Deux voix très proches peuvent être confondues.** Un clic sur le nom corrige.
+- **Elle ne traduit pas** et n'est réglée que pour le français.
+- **Préviens les autres** avant d'enregistrer : le faire à leur insu est un délit.
+
+## Construire soi-même
+
+Avec le [SDK .NET 10](https://dotnet.microsoft.com/download) et PowerShell 7 :
+
+```powershell
+dotnet build -c Release
+dotnet run --project src/Mneme -c Release
+```
+
+Le moteur est dans `src/Mneme.Coeur`, l'interface dans `src/Mneme`, les essais dans `tests`, le reste dans [`outils`](outils/README.md).
+
+## Licence
+
+[GPL 3.0 ou ultérieure](LICENSE). La reconnaissance vocale repose sur Parakeet Ultra (Moondream, d'après NVIDIA) et sherpa-onnx : [tous les crédits](TIERS.md).

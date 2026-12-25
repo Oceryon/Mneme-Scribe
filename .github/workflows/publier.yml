@@ -1,0 +1,52 @@
+# Une étiquette « v1.2.3 » poussée : essais, construction de l'installateur, essai de cet installateur, puis publication.
+name: Publier
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  essais:
+    uses: ./.github/workflows/essais.yml
+
+  publier:
+    name: Installateur
+    needs: essais
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - name: L'étiquette doit être celle de la version
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Étiquette $env:GITHUB_REF_NAME, version $v." }
+      - name: Reprendre la version précédente, pour une mise à jour légère
+        shell: pwsh
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          dotnet tool restore
+          dotnet vpk download github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:JETON --outputDir publication/paquets
+          if ($LASTEXITCODE) { Write-Host 'Pas de version précédente.'; $global:LASTEXITCODE = 0 }
+      - name: Construire
+        shell: pwsh
+        run: outils/construire.ps1
+      - name: Installer, ouvrir, désinstaller
+        shell: pwsh
+        run: outils/essai-installateur.ps1
+      - name: Publier
+        shell: pwsh
+        env:
+          JETON: ${{ github.token }}
+        run: dotnet vpk upload github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:JETON --outputDir publication/paquets --publish --releaseName "Mnémé Scribe $($env:GITHUB_REF_NAME.TrimStart('v'))" --tag $env:GITHUB_REF_NAME --targetCommitish $env:GITHUB_SHA

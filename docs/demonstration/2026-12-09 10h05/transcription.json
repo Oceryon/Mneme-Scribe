@@ -1,0 +1,580 @@
+{
+  "Version": 1,
+  "Titre": "Entretien avec Mme Roussel, apicultrice",
+  "Date": "2026-12-09T10:05:00",
+  "Duree": 373.4,
+  "EnCours": false,
+  "Audio": null,
+  "Locuteurs": [
+    {
+      "Id": 1,
+      "Nom": "Mme Roussel"
+    },
+    {
+      "Id": 2,
+      "Nom": "Hugo Marchand"
+    }
+  ],
+  "Repliques": [
+    {
+      "Debut": 0.6,
+      "Fin": 3.57,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 4.27,
+      "Fin": 9.17,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 9.87,
+      "Fin": 12.84,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 13.54,
+      "Fin": 18.44,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 19.14,
+      "Fin": 22.11,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 22.81,
+      "Fin": 27.71,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 28.41,
+      "Fin": 31.38,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 32.08,
+      "Fin": 36.98,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 37.68,
+      "Fin": 40.65,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 41.35,
+      "Fin": 46.25,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 46.95,
+      "Fin": 49.92,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 50.62,
+      "Fin": 55.53,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 56.23,
+      "Fin": 59.19,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 59.89,
+      "Fin": 64.8,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 65.5,
+      "Fin": 68.46,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 69.16,
+      "Fin": 74.07,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 74.77,
+      "Fin": 77.74,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 78.44,
+      "Fin": 83.34,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 84.04,
+      "Fin": 87.01,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 87.71,
+      "Fin": 92.61,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 93.31,
+      "Fin": 96.28,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 96.98,
+      "Fin": 101.88,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 102.58,
+      "Fin": 105.55,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 106.25,
+      "Fin": 111.15,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 111.85,
+      "Fin": 114.82,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 115.52,
+      "Fin": 120.42,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 121.12,
+      "Fin": 124.09,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 124.79,
+      "Fin": 129.69,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 130.39,
+      "Fin": 133.36,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 134.06,
+      "Fin": 138.96,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 139.66,
+      "Fin": 142.63,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 143.33,
+      "Fin": 148.24,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 148.94,
+      "Fin": 151.9,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 152.6,
+      "Fin": 157.51,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 158.21,
+      "Fin": 161.17,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 161.87,
+      "Fin": 166.78,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 167.48,
+      "Fin": 170.45,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 171.15,
+      "Fin": 176.05,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 176.75,
+      "Fin": 179.72,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 180.42,
+      "Fin": 185.32,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 186.02,
+      "Fin": 188.99,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 189.69,
+      "Fin": 194.59,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 195.29,
+      "Fin": 198.26,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 198.96,
+      "Fin": 203.86,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 204.56,
+      "Fin": 207.53,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 208.23,
+      "Fin": 213.13,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 213.83,
+      "Fin": 216.8,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 217.5,
+      "Fin": 222.4,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 223.1,
+      "Fin": 226.07,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 226.77,
+      "Fin": 231.67,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 232.37,
+      "Fin": 235.34,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 236.04,
+      "Fin": 240.95,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 241.65,
+      "Fin": 244.61,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 245.31,
+      "Fin": 250.22,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 250.92,
+      "Fin": 253.88,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 254.58,
+      "Fin": 259.49,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 260.19,
+      "Fin": 263.15,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 263.85,
+      "Fin": 268.76,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 269.46,
+      "Fin": 272.43,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 273.13,
+      "Fin": 278.03,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 278.73,
+      "Fin": 281.7,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 282.4,
+      "Fin": 287.3,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 288.0,
+      "Fin": 290.97,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 291.67,
+      "Fin": 296.57,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 297.27,
+      "Fin": 300.24,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 300.94,
+      "Fin": 305.84,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 306.54,
+      "Fin": 309.51,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 310.21,
+      "Fin": 315.11,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 315.81,
+      "Fin": 318.78,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 319.48,
+      "Fin": 324.38,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 325.08,
+      "Fin": 328.05,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 328.75,
+      "Fin": 333.65,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 334.35,
+      "Fin": 337.32,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 338.02,
+      "Fin": 342.93,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 343.63,
+      "Fin": 346.59,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 347.29,
+      "Fin": 352.2,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 352.9,
+      "Fin": 355.86,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 356.56,
+      "Fin": 361.47,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    },
+    {
+      "Debut": 362.17,
+      "Fin": 365.14,
+      "Voie": "Ordinateur",
+      "Locuteur": 2,
+      "Texte": "Depuis combien de temps avez-vous des ruches ?"
+    },
+    {
+      "Debut": 365.84,
+      "Fin": 370.74,
+      "Voie": "Ordinateur",
+      "Locuteur": 1,
+      "Texte": "Vingt-deux ans. J'ai commencé avec une seule, au fond du jardin de mon père."
+    }
+  ]
+}
