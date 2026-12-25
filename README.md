@@ -42,6 +42,7 @@ Les versions suivantes se proposent d'elles-mêmes dans l'application.
 - **Les invités ne sont pas les présents.** L'agenda dit qui était convié, pas qui est venu ni qui parle : c'est toi qui nommes les voix.
 - **Il ne traduit pas** et n'est réglé que pour le français.
 - **Couper ton micro dans Teams ne le coupe pas ici.** Tiron écoute le micro du PC, pas la réunion : pour un aparté, coupe-le aussi dans Tiron.
+- **Avant une réunion importante, essaie le son** depuis l'accueil : tu vois tout de suite si ta voix et celle des autres arrivent.
 - **Préviens les autres** avant d'enregistrer : le faire à leur insu est un délit.
 
 ## Construire soi-même

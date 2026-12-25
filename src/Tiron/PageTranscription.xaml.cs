@@ -64,6 +64,7 @@ public partial class PageTranscription : UserControl
             direct.Change += Demander;
             direct.Apercu += (v, t) => Dispatcher.BeginInvoke(() => MontrerLApercu(v, t));
             direct.Erreur += e => Dispatcher.BeginInvoke(() => Echec(e));
+            direct.EntenduAilleurs += (v, p) => Dispatcher.BeginInvoke(() => ChangerDAppareil(v, p));
             direct.FichierLu += () => Dispatcher.BeginInvoke(async () => await TerminerAsync());
             _horloge.Start();
         }
@@ -295,6 +296,26 @@ public partial class PageTranscription : UserControl
         await TerminerAsync();
     }
 
+    /// <summary>
+    /// La réunion passe par un autre appareil que celui qu'on écoute. Si un appel est en cours et que le nôtre n'a jamais rien donné,
+    /// on change tout de suite et on le dit : la personne est dans son appel, pas devant Tiron. Sinon, on demande.
+    /// </summary>
+    void ChangerDAppareil(Voie v, Audio.Peripherique p)
+    {
+        // Une question à la fois ; celle-ci reviendra.
+        if (_direct is not { Clos: false } d || EnClôture || Offre.IsVisible) return;
+        var micro = v == Voie.Micro;
+        var avant = d.Peripherique(v) ?? "l'appareil habituel";
+        if ((micro ? Reglages.Actuels.Micro : Reglages.Actuels.Sortie) is null && !d.DejaEntendu(v) && Appels.EnCours().Count > 0)
+        {
+            d.Ecouter(v, p.Id);
+            Offrir($"« {avant} » ne donnait rien : Tiron écoute maintenant « {p.Nom} », où {(micro ? "passe ta voix" : "passe le son")}.", "Revenir", "D'accord", null, () => { d.Ecarter(v, p.Id); d.Ecouter(v, null); });
+            return;
+        }
+        Offrir($"Rien n'arrive de « {avant} », mais « {p.Nom} » {(micro ? "entend quelque chose" : "joue du son")}. La réunion passe peut-être par là.", "Non", "L'écouter", () => d.Ecouter(v, p.Id), () => d.Ecarter(v, p.Id));
+        _fenetre.Clignoter();
+    }
+
     // ---- Notes ----
 
     void MontrerLesNotes(object s, RoutedEventArgs e)
@@ -361,14 +382,15 @@ public partial class PageTranscription : UserControl
 
     Action? _offre;
 
-    internal void Offrir(string texte, string non, string? oui = null, Action? geste = null)
+    internal void Offrir(string texte, string non, string? oui = null, Action? geste = null, Action? refus = null)
     {
-        (OffreTexte.Text, OffreNon.Content, OffreOui.Content, _offre) = (texte, non, oui, geste);
+        (OffreTexte.Text, OffreNon.Content, OffreOui.Content, _offre, _refus) = (texte, non, oui, geste, refus);
         OffreOui.Visibility = oui is null ? Visibility.Collapsed : Visibility.Visible;
         Offre.Visibility = Visibility.Visible;
     }
 
-    void RefuserLOffre(object s, RoutedEventArgs e) => Offre.Visibility = Visibility.Collapsed;
+    Action? _refus;
+    void RefuserLOffre(object s, RoutedEventArgs e) { Offre.Visibility = Visibility.Collapsed; _refus?.Invoke(); }
     void AccepterLOffre(object s, RoutedEventArgs e) { Offre.Visibility = Visibility.Collapsed; _offre?.Invoke(); }
 
     internal void Apprendre() => _direct?.Apprendre();

@@ -80,7 +80,7 @@ public partial class Accueil : UserControl
         _ = ChercherLaReunionAsync();
         var prets = Emplacements.Modeles.Prets;
         Modele.Visibility = prets ? Visibility.Collapsed : Visibility.Visible;
-        Cartes.IsEnabled = prets && !_fenetre.Occupe;
+        Essayer.IsEnabled = Cartes.IsEnabled = prets && !_fenetre.Occupe;
         if (!prets && _telechargement is null)
             ModeleTexte.Text = $"Tiron a besoin de son modèle de parole : {Emplacements.Modeles.Manque / 1e6:0} Mo à télécharger une fois. Ensuite, il transcrit sans Internet.";
     }
@@ -112,6 +112,13 @@ public partial class Accueil : UserControl
     async void EnLigne(object s, RoutedEventArgs e) => await _fenetre.LancerAsync(Genre.EnLigne);
     async void SurPlace(object s, RoutedEventArgs e) => await _fenetre.LancerAsync(Genre.SurPlace);
     async void Ordinateur(object s, RoutedEventArgs e) => await _fenetre.LancerAsync(Genre.Ordinateur);
+
+    void EssayerLeSon(object s, RoutedEventArgs e)
+    {
+        new FenetreEssai { Owner = _fenetre }.ShowDialog();
+        // L'essai a pu changer d'appareil.
+        Actualiser();
+    }
 
     async void UnFichier(object s, RoutedEventArgs e)
     {

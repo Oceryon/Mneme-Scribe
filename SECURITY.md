@@ -11,7 +11,7 @@ Si tu lui donnes l'adresse d'un agenda en ligne, elle le demande aussi à cette 
 
 « Copier pour un compte rendu » n'envoie rien : le texte va dans le presse-papier. Si tu le colles dans un assistant en ligne, c'est toi qui le fais sortir de ton PC.
 
-Il n'y a ni compte, ni statistiques d'usage, ni rapport d'erreur automatique.
+Il n'y a ni compte, ni statistiques d'usage, ni rapport d'erreur automatique. « Copier un diagnostic », dans les réglages, ne fait lui aussi que remplir le presse-papier : versions, appareils audio, réglages, nombre de passages et durée des trois dernières transcriptions, dernières erreurs. Les titres, les textes, les noms de fichiers, le nom de ton compte et celui du PC n'y sont pas. Le nom d'un appareil peut contenir le tien : relis avant d'envoyer.
 
 ## Ce qui reste sur le PC
 
@@ -25,6 +25,8 @@ L'agenda d'Outlook classique est lu dans l'application ouverte, sans mot de pass
 Près de l'horloge, Tiron ne fait que regarder l'heure des réunions de l'agenda et si un logiciel de réunion se sert du micro. Pour cela, il lit la liste que Windows tient lui-même (Paramètres, Confidentialité et sécurité, Microphone), et rien dans ces logiciels : ni qui appelle, ni ce qui se dit. La même liste lui sert, pendant une transcription, à voir que l'appel est fini. Rien n'en est gardé, et les deux se désactivent dans les réglages. Le micro et le son du PC restent fermés jusqu'à ce que tu lances une transcription. L'ouverture avec Windows est une ligne du registre de ton compte, retirée avec l'option ou à la désinstallation.
 
 Le bouton du micro, pendant une réunion en ligne, remplace par du silence ce que le micro entend : rien n'en est transcrit ni enregistré. Windows peut continuer d'afficher que le micro sert.
+
+Pendant une transcription ou un essai du son, Tiron regarde le niveau des autres appareils audio, celui que Windows affiche dans ses propres réglages, pour voir si la réunion passe ailleurs. Il n'en lit pas le son, sauf s'il se met à les écouter, ce qu'il te dit toujours. L'essai du son n'écrit rien sur le disque.
 
 Une écoute oubliée se termine seule après une heure sans un mot. Le délai se change dans les réglages.
 

@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.8.0 - 25/12/2026
+
+- **La réunion passe par un autre appareil** : si Tiron n'entend rien là où il écoute, alors qu'un autre casque, haut-parleur ou micro s'entend, il le dit au bout de quelques secondes et propose de l'écouter. Pendant un appel, il change de lui-même tant que rien n'a encore été entendu, et « Revenir » annule.
+- **Essayer le son** : un bouton de l'accueil vérifie avant une réunion que ta voix et le son du PC arrivent, et montre ce que Tiron en comprend. Rien n'est gardé.
+- **Copier un diagnostic**, dans les réglages : versions, appareils et erreurs, pour signaler un problème sans rien dire de tes réunions.
+
 ## 1.7.0 - 25/12/2026
 
 - **Combien de personnes parlaient ?** Dans le menu « … » : dis-le, et Tiron réécoute l'enregistrement pour ranger les voix en conséquence. Les noms restent, ce que tu as attribué à la main ne bouge pas, et Ctrl + Z revient en arrière. Compte une demi-minute pour une heure de son.

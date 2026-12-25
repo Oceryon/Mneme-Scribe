@@ -19,7 +19,7 @@ public sealed class Captation : IDisposable
     const double RetardTolere = 0.45, RetardLaisse = 0.2;
 
     readonly bool _ordinateur, _annulerEcho;
-    readonly string? _id;
+    volatile string? _id;
     readonly Lock _verrou = new();
     readonly Stopwatch _horloge = new();
     readonly MMDeviceEnumerator _enumerateur = new();
@@ -35,6 +35,13 @@ public sealed class Captation : IDisposable
 
     /// <summary>Le nom du périphérique écouté, ou null quand il n'y en a plus.</summary>
     public event Action<string?>? PeripheriqueChange;
+
+    /// <summary>L'appareil écouté en ce moment, ou null.</summary>
+    public string? Id { get; private set; }
+
+    /// <summary>Écoute un autre appareil sans perdre le fil : le flux continue à la même heure.</summary>
+    /// <param name="id">Null pour suivre celui de Windows.</param>
+    public void Changer(string? id) { _id = id; Changer(); }
 
     /// <param name="ordinateur">Vrai pour ce que joue l'ordinateur, faux pour un micro.</param>
     /// <param name="id">Périphérique précis, ou null pour suivre celui que Windows utilise par défaut.</param>
@@ -93,16 +100,18 @@ public sealed class Captation : IDisposable
         try
         {
             using var p = Choisir();
-            if (p is null) { PeripheriqueChange?.Invoke(null); return; }
+            if (p is null) { Id = null; PeripheriqueChange?.Invoke(null); return; }
             var communications = _annulerEcho && !_ordinateur && !AuCasque();
             try { _prise = Lancer(p, communications); }
             // Certains micros refusent le mode « communications » : mieux vaut un micro sans annulation d'écho que pas de micro.
             catch (Exception e) when (communications && e is COMException or NotSupportedException or InvalidOperationException) { _prise = Lancer(p, false); }
+            Id = p.ID;
             PeripheriqueChange?.Invoke(p.FriendlyName);
         }
         catch (Exception e) when (e is COMException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException or ArgumentException)
         {
             Fermer();
+            Id = null;
             PeripheriqueChange?.Invoke(null);
         }
     }
@@ -110,10 +119,10 @@ public sealed class Captation : IDisposable
     MMDevice? Choisir()
     {
         var sens = _ordinateur ? DataFlow.Render : DataFlow.Capture;
-        if (_id is not null)
+        if (_id is { } id)
             try
             {
-                var p = _enumerateur.GetDevice(_id);
+                var p = _enumerateur.GetDevice(id);
                 if (p.State == DeviceState.Active) return p;
                 p.Dispose();
             }

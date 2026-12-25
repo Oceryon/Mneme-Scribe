@@ -7,7 +7,8 @@
                     <Button Content="Annuler" IsCancel="True" Padding="16,7" Margin="0,0,8,0" />
                     <Button Content="Enregistrer" Padding="16,7" Style="{DynamicResource AccentButtonStyle}" Click="Valider" />
                 </StackPanel>
-                <TextBlock x:Name="Version" Style="{StaticResource Discret}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal"><TextBlock x:Name="Version" Style="{StaticResource Discret}" VerticalAlignment="Center" />
+                    <Button x:Name="BoutonDiagnostic" Margin="10,0,0,0" Padding="10,5" Content="Copier un diagnostic" ToolTip="Pour signaler un problème : versions, appareils, erreurs. Ni titre, ni nom, ni texte de tes réunions." Click="CopierLeDiagnostic" /></StackPanel>
             </DockPanel>
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto">

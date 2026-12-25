@@ -37,6 +37,13 @@ public partial class FenetreReglages : Window
         BoutonVerifier.IsEnabled = true;
     }
 
+    async void CopierLeDiagnostic(object s, RoutedEventArgs e)
+    {
+        var t = await Task.Run(Diagnostic.Faire);
+        try { Clipboard.SetDataObject(t, true); BoutonDiagnostic.Content = "Copié. Relis-le avant de l'envoyer."; }
+        catch (System.Runtime.InteropServices.COMException x) { Emplacements.Noter(x); BoutonDiagnostic.Content = "Presse-papier occupé, réessaie"; }
+    }
+
     void ConsigneDOrigine(object s, RoutedEventArgs e) => Consigne.Text = Exports.Consigne.Trim().ReplaceLineEndings("\r\n");
 
     void ChangerLeDossier(object s, RoutedEventArgs e)

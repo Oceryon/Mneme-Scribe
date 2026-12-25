@@ -17,7 +17,10 @@ sealed partial class Enregistreur : IDisposable
     readonly CancellationTokenSource _arret = new();
     readonly string? _fichier, _bande;
     readonly Lock _verrou = new(), _ecriture = new();
-    readonly Timer _sauvegarde;
+    readonly Timer _sauvegarde, _regard;
+    readonly Dictionary<Voie, (Egarement Avis, Niveaux Tous)> _regards = [];
+    readonly Dictionary<Voie, float> _depuis = [];
+    readonly Lock _coupOeil = new();
     Session? _session;
     int _modifie;
 
@@ -36,6 +39,8 @@ sealed partial class Enregistreur : IDisposable
     public event Action? Change;
     public event Action<Voie, string>? Apercu;
     public event Action<Exception>? Erreur;
+    /// <summary>Cette voie se tait, alors qu'un autre appareil s'entend. Répété tant que cela dure.</summary>
+    public event Action<Voie, Peripherique>? EntenduAilleurs;
     /// <summary>Tout le fichier a été lu.</summary>
     public event Action? FichierLu;
 
@@ -55,6 +60,7 @@ sealed partial class Enregistreur : IDisposable
         };
         if (fichier is null && r.GarderLeSon) { Reunion.Audio = "enregistrement.wav"; _bande = Path.Combine(dossier, Reunion.Audio); }
         Reunion.Enregistrer();
+        _regard = new(_ => Regarder());
         _sauvegarde = new(_ => { if (Interlocked.Exchange(ref _modifie, 0) == 1) Sauver(); }, null, 3000, 3000);
     }
 
@@ -78,7 +84,9 @@ sealed partial class Enregistreur : IDisposable
             prise.PeripheriqueChange += nom => { lock (_verrou) _noms[v] = nom; };
             _prises[v] = prise;
             await Task.Run(prise.Demarrer);
+            _regards[v] = (new(), new(v == Voie.Ordinateur));
         }
+        if (_regards.Count > 0) _regard.Change(1000, 1000 / Egarement.Cadence);
         var seul = Genre == Genre.EnLigne && r.SeulAuMicro;
         var reglage = new Reglage(seul ? r.MonNom : null, r.ListeDesCorrections());
         var session = await Task.Run(() => new Session(Emplacements.Modeles, Reunion, Voies, reglage, _bande is null ? null : new FileStream(_bande, FileMode.Create, FileAccess.Write, FileShare.Read), apercus: Genre != Genre.Fichier));
@@ -134,9 +142,37 @@ sealed partial class Enregistreur : IDisposable
         lock (_verrou)
         {
             _niveaux[v] = Math.Max(fort, _niveaux.GetValueOrDefault(v) * 0.8f);
+            _depuis[v] = Math.Max(fort, _depuis.GetValueOrDefault(v));
             if (_session is null) _avant.Add((v, son)); else _session.Recevoir(v, son);
         }
     }
+
+    /// <summary>Compare, quatre fois par seconde, ce que nous recevons à ce que Windows voit passer ailleurs.</summary>
+    void Regarder()
+    {
+        if (!_coupOeil.TryEnter()) return;
+        try
+        {
+            foreach (var (v, (avis, tous)) in _regards)
+            {
+                float notre; lock (_verrou) { notre = _depuis.GetValueOrDefault(v); _depuis[v] = 0; }
+                if (Clos || EnPause || v == Voie.Micro && MicroCoupe) { avis.Reprendre(); continue; }
+                if (avis.Regarder(notre, _prises[v].Id, tous.Lire()) is { } p) EntenduAilleurs?.Invoke(v, p);
+            }
+        }
+        finally { _coupOeil.Exit(); }
+    }
+
+    /// <summary>Vrai si l'appareil d'origine a déjà donné du son sur cette voie.</summary>
+    public bool DejaEntendu(Voie v) => _regards[v].Avis.DejaEntendu;
+
+    /// <summary>Écoute un autre appareil pour la suite ; null pour suivre celui de Windows.</summary>
+    public void Ecouter(Voie v, string? id) { _prises[v].Changer(id); lock (_coupOeil) _regards[v].Avis.Reprendre(); }
+
+    public void Ecarter(Voie v, string id) { lock (_coupOeil) _regards[v].Avis.Ecarter(id); }
+
+    /// <summary>De 0 à 1, sur une échelle proche de l'oreille.</summary>
+    internal static double Echelle(float n) => n <= 0.001 ? 0 : Math.Clamp(1 + Math.Log10(n) / 3, 0, 1);
 
     /// <summary>Niveau sonore de 0 à 1, sur une échelle proche de l'oreille ; null si cette voie n'est pas écoutée.</summary>
     public double? Niveau(Voie v)
@@ -144,8 +180,7 @@ sealed partial class Enregistreur : IDisposable
         lock (_verrou)
         {
             if (!_prises.ContainsKey(v)) return null;
-            var n = _niveaux.GetValueOrDefault(v);
-            return n <= 0.001 ? 0 : Math.Clamp(1 + Math.Log10(n) / 3, 0, 1);
+            return Echelle(_niveaux.GetValueOrDefault(v));
         }
     }
 
@@ -207,7 +242,8 @@ sealed partial class Enregistreur : IDisposable
 
     public void Dispose()
     {
-        _sauvegarde.Dispose();
+        _sauvegarde.Dispose(); _regard.Dispose();
+        lock (_coupOeil) { foreach (var (_, tous) in _regards.Values) tous.Dispose(); _regards.Clear(); }
         foreach (var p in _prises.Values) p.Dispose();
         _arret.Cancel();
     }
