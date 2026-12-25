@@ -39,6 +39,8 @@ jobs:
           dotnet tool restore
           dotnet vpk download github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:JETON --outputDir publication/paquets
           if ($LASTEXITCODE) { Write-Host 'Pas de version précédente.'; $global:LASTEXITCODE = 0 }
+          # Les versions d'avant le changement de nom ne servent pas de base à une mise à jour légère.
+          if (Test-Path publication/paquets) { Get-ChildItem publication/paquets -Exclude 'Tiron*' | Remove-Item }
       - name: Construire
         shell: pwsh
         run: outils/construire.ps1
@@ -49,4 +51,4 @@ jobs:
         shell: pwsh
         env:
           JETON: ${{ github.token }}
-        run: dotnet vpk upload github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:JETON --outputDir publication/paquets --publish --releaseName "Mnémé Scribe $($env:GITHUB_REF_NAME.TrimStart('v'))" --tag $env:GITHUB_REF_NAME --targetCommitish $env:GITHUB_SHA
+        run: dotnet vpk upload github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:JETON --outputDir publication/paquets --publish --releaseName "Tiron $($env:GITHUB_REF_NAME.TrimStart('v'))" --tag $env:GITHUB_REF_NAME --targetCommitish $env:GITHUB_SHA

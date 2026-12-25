@@ -7,7 +7,7 @@
 // Usage : Banc wer <genre> <dossier du modèle> <test.tsv> <dossier des wav> [nombre] [fils] [sauter]
 using System.Diagnostics;
 using System.Text;
-using Mneme.Banc;
+using Tiron.Banc;
 using NAudio.Wave;
 using SherpaOnnx;
 

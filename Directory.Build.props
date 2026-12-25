@@ -6,13 +6,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>1.3.0</Version>
-    <Product>Mnémé Scribe</Product>
+    <Version>1.4.0</Version>
+    <Product>Tiron</Product>
     <Company>Oceryon</Company>
     <NeutralLanguage>fr-FR</NeutralLanguage>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
     <!-- Les fichiers publiés citent leurs sources : sans cela, sous leur chemin complet, donc avec le nom de session de l'auteur. -->
-    <PathMap>$(MSBuildThisFileDirectory)=/mneme/</PathMap>
+    <PathMap>$(MSBuildThisFileDirectory)=/tiron/</PathMap>
     <EnableSourceLink>false</EnableSourceLink>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>

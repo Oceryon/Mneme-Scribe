@@ -1,0 +1,13 @@
+<Window x:Class="Tiron.Appli.FenetreProposition" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Une réunion commence" Width="420" SizeToContent="Height" ResizeMode="NoResize" Topmost="True" ShowActivated="False" ShowInTaskbar="False" WindowStartupLocation="Manual">
+    <StackPanel Margin="22,14,22,20">
+        <TextBlock x:Name="Reunion" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="66" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="Detail" Style="{StaticResource Discret}" Margin="0,4,0,0" />
+        <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,8,0,14" Text="La transcrire ? Rien n'est écouté pour l'instant. Pense à prévenir les autres." />
+        <StackPanel Orientation="Horizontal">
+            <Button Content="Réunion en ligne" Style="{DynamicResource AccentButtonStyle}" Padding="14,7" Margin="0,0,8,0" Click="EnLigne" />
+            <Button Content="Dans la pièce" Padding="14,7" Margin="0,0,8,0" Click="SurPlace" />
+            <Button Content="Non merci" Padding="14,7" IsCancel="True" Click="Non" />
+        </StackPanel>
+    </StackPanel>
+</Window>

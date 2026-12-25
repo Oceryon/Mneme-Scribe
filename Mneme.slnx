@@ -1,5 +1,0 @@
-<Solution>
-  <Folder Name="/outils/"><Project Path="outils/Banc/Banc.csproj" /></Folder>
-  <Folder Name="/src/"><Project Path="src/Mneme.Coeur/Mneme.Coeur.csproj" /><Project Path="src/Mneme/Mneme.csproj" /></Folder>
-  <Folder Name="/tests/"><Project Path="tests/Mneme.Tests/Mneme.Tests.csproj" /></Folder>
-</Solution>

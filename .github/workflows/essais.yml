@@ -18,7 +18,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 25
     env:
-      MNEME_MODELES: ${{ github.workspace }}\modeles
+      TIRON_MODELES: ${{ github.workspace }}\modeles
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -27,12 +27,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Compiler, sans aucun avertissement
-        run: dotnet build Mneme.slnx -c Release --nologo -warnaserror
+        run: dotnet build Tiron.slnx -c Release --nologo -warnaserror
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: modeles
-          key: ${{ hashFiles('src/Mneme.Coeur/Parole/Modeles.cs') }}
+          key: ${{ hashFiles('src/Tiron.Coeur/Parole/Modeles.cs') }}
       - name: Prendre les modèles
         run: dotnet run --project outils/Banc -c Release --no-build -- modeles modeles
       - name: Essayer
-        run: dotnet test --project tests/Mneme.Tests -c Release --no-build
+        run: dotnet test --project tests/Tiron.Tests -c Release --no-build

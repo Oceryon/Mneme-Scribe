@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.4.0 - 25/12/2026
+
+**Mnémé Scribe s'appelle désormais Tiron**, du nom du secrétaire de Cicéron.
+
+- Au premier lancement, Tiron reprend les réglages, les modèles et les transcriptions de Mnémé Scribe. Les transcriptions passent de `Documents\Mnémé Scribe` à `Documents\Tiron`.
+
 ## 1.3.0 - 25/12/2026
 
 - **Marquer un moment sans quitter la réunion** : Ctrl + Alt + M fonctionne depuis Teams ou toute autre application, le temps de l'écoute. Un message bref le confirme, sans un son.

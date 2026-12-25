@@ -9,7 +9,7 @@ try {
     $version = ([xml](Get-Content Directory.Build.props -Raw -Encoding utf8)).Project.PropertyGroup.Version
     $appli = 'publication\application'
     if (Test-Path $appli) { Remove-Item $appli -Recurse -Force }
-    dotnet publish src\Mneme\Mneme.csproj -c Release --self-contained -p:PublishReadyToRun=true -p:DebugType=none -o $appli --nologo -v q
+    dotnet publish src\Tiron\Tiron.csproj -c Release --self-contained -p:PublishReadyToRun=true -p:DebugType=none -o $appli --nologo -v q
     if ($LASTEXITCODE) { throw 'La compilation a échoué.' }
     Copy-Item LICENSE, TIERS.md $appli
 
@@ -19,8 +19,8 @@ try {
     Set-Content publication\nouveautes.md $Matches[1].Trim() -Encoding utf8NoBOM
 
     dotnet tool restore | Out-Null
-    dotnet vpk pack --packId MnemeScribe --runtime win-x64 --packVersion $version --packDir $appli --mainExe MnemeScribe.exe `
-        --packTitle 'Mnémé Scribe' --packAuthors Oceryon --icon src\Mneme\Ressources\mneme.ico `
+    dotnet vpk pack --packId Tiron --runtime win-x64 --packVersion $version --packDir $appli --mainExe Tiron.exe `
+        --packTitle 'Tiron' --packAuthors Oceryon --icon src\Tiron\Ressources\tiron.ico `
         --releaseNotes publication\nouveautes.md --outputDir publication\paquets
     if ($LASTEXITCODE) { throw "L'empaquetage a échoué." }
     Get-ChildItem publication\paquets | Format-Table Name, @{ n = 'Mo'; e = { [math]::Round($_.Length / 1MB, 1) } }

@@ -7,7 +7,7 @@ Ni le son, ni le texte, ni les noms. L'application ne se connecte d'elle-même q
 - au premier lancement, télécharger les modèles (700 Mo), dont l'empreinte est vérifiée ;
 - au démarrage, regarder s'il existe une nouvelle version. Cela se coupe dans les réglages.
 
-Si tu lui donnes l'adresse d'un agenda en ligne, elle le demande aussi à cette adresse, toutes les cinq minutes environ tant que l'accueil est affiché ou que Mnémé reste près de l'horloge, et n'y envoie rien d'autre que la demande.
+Si tu lui donnes l'adresse d'un agenda en ligne, elle le demande aussi à cette adresse, toutes les cinq minutes environ tant que l'accueil est affiché ou que Tiron reste près de l'horloge, et n'y envoie rien d'autre que la demande.
 
 « Copier pour un compte rendu » n'envoie rien : le texte va dans le presse-papier. Si tu le colles dans un assistant en ligne, c'est toi qui le fais sortir de ton PC.
 
@@ -15,14 +15,14 @@ Il n'y a ni compte, ni statistiques d'usage, ni rapport d'erreur automatique.
 
 ## Ce qui reste sur le PC
 
-- Les transcriptions, et l'enregistrement si tu as choisi de le garder : `Documents\Mnémé Scribe`, en clair. Si ton dossier Documents est synchronisé (OneDrive par exemple), elles le seront aussi : le dossier se change dans les réglages.
+- Les transcriptions, et l'enregistrement si tu as choisi de le garder : `Documents\Tiron`, en clair. Si ton dossier Documents est synchronisé (OneDrive par exemple), elles le seront aussi : le dossier se change dans les réglages.
 - Les enregistrements audio peuvent aller d'eux-mêmes à la Corbeille après un délai, à choisir dans les réglages. Par défaut, ils sont gardés.
 - Avec elles, ce que l'agenda dit de la réunion choisie : titre, lieu, invités, ordre du jour ; et tes notes. Les autres réunions ne sont jamais écrites sur le disque.
-- Les réglages, les modèles et le journal des erreurs : `%LocalAppData%\Mneme`.
+- Les réglages, les modèles et le journal des erreurs : `%LocalAppData%\Oceryon\Tiron`.
 
 L'agenda d'Outlook classique est lu dans l'application ouverte, sans mot de passe ni connexion ; cela se coupe dans les réglages. L'adresse d'un agenda en ligne ouvre cet agenda à qui la connaît : elle est chiffrée pour ton compte Windows, et n'apparaît jamais dans le journal des erreurs.
 
-Près de l'horloge, Mnémé ne fait que regarder l'heure des réunions de l'agenda. Le micro et le son du PC restent fermés jusqu'à ce que tu lances une transcription. L'ouverture avec Windows est une ligne du registre de ton compte, retirée avec l'option ou à la désinstallation.
+Près de l'horloge, Tiron ne fait que regarder l'heure des réunions de l'agenda. Le micro et le son du PC restent fermés jusqu'à ce que tu lances une transcription. L'ouverture avec Windows est une ligne du registre de ton compte, retirée avec l'option ou à la désinstallation.
 
 Pour distinguer les voix, l'application calcule une empreinte de chaque voix. Elle ne sert que pendant la transcription et n'est jamais écrite sur le disque.
 
@@ -38,4 +38,4 @@ L'application n'a pas de certificat de signature : Windows affichera un avertiss
 
 ## Signaler une faille
 
-Par un [signalement privé](https://github.com/Oceryon/Mneme-Scribe/security/advisories/new), pas par un ticket public.
+Par un [signalement privé](https://github.com/Oceryon/Tiron/security/advisories/new), pas par un ticket public.

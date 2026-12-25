@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <RootNamespace>Mneme.Banc</RootNamespace>
+    <RootNamespace>Tiron.Banc</RootNamespace>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Mneme.Coeur\Mneme.Coeur.csproj" />
+    <ProjectReference Include="..\..\src\Tiron.Coeur\Tiron.Coeur.csproj" />
   </ItemGroup>
 </Project>

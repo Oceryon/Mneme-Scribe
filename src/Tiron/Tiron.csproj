@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Tiron</AssemblyName>
+    <RootNamespace>Tiron.Appli</RootNamespace>
+    <AssemblyTitle>Tiron</AssemblyTitle>
+    <Description>Transcription française en direct, entièrement sur ce PC.</Description>
+    <ApplicationIcon>Ressources\tiron.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>Tiron.Appli.Programme</StartupObject>
+    <!-- ThemeMode (thème de Windows 11) est encore marqué « expérimental » dans WPF. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+    <Resource Include="Ressources\tiron.ico" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <ProjectReference Include="..\Tiron.Coeur\Tiron.Coeur.csproj" />
+    <InternalsVisibleTo Include="Tiron.Tests" />
+  </ItemGroup>
+</Project>

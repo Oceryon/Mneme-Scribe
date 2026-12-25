@@ -1,4 +1,4 @@
-# Ce que Mnémé Scribe doit à d'autres
+# Ce que Tiron doit à d'autres
 
 ## Modèles, téléchargés au premier lancement
 
@@ -24,7 +24,7 @@ Ils sont redistribués sans modification, sous d'autres noms de fichiers.
 
 ## Essais et mesures
 
-Les deux phrases de `tests/Mneme.Tests/extraits` et les mesures de `docs/mesures.md` viennent de [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0). Les mesures sur les voix viennent de [Multilingual LibriSpeech](https://www.openslr.org/94/) (CC BY 4.0).
+Les deux phrases de `tests/Tiron.Tests/extraits` et les mesures de `docs/mesures.md` viennent de [FLEURS](https://huggingface.co/datasets/google/fleurs) (Google, CC BY 4.0). Les mesures sur les voix viennent de [Multilingual LibriSpeech](https://www.openslr.org/94/) (CC BY 4.0).
 
 ## Texte de la licence MIT
 
