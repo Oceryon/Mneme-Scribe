@@ -160,7 +160,8 @@ def ecouter():
         toucher("Allow")
     attendre("Terminer")
     attendre("J'écoute", "00:1", delai=60)
-    assert "isForeground=true" in service() and "types=0x00000080" in service(), f"le micro n'est pas annoncé à Android : {service()[:1500]}"
+    # Android 14 écrit « types=00000080 », Android 16 « types=0x00000080 ».
+    assert "isForeground=true" in service() and re.search(r"types=(0x)?0*80\b", service()), f"le micro n'est pas annoncé à Android : {service()[:1500]}"
     capturer("3-ecoute")
     avant = secondes()
     adb("shell", "input", "keyevent", "SLEEP")
@@ -177,6 +178,12 @@ def ecouter():
     dire(f"Écran éteint vingt secondes : l'écoute a avancé de {ecart} s")
     dire(f"Écrit pendant ce temps : {[t for t, _, _ in ecran()]}")
     capturer("3-ecoute-apres-la-phrase")
+    if not any("frique" in t for t, _, _ in ecran()):
+        r = subprocess.run([sys.executable, "outils/parler-au-simulateur.py", str(sons / "phrase-mono.wav")], capture_output=True, timeout=90)
+        dire(f"Phrase dite par l'autre voie : {r.returncode} {(r.stdout + r.stderr).decode(errors='replace')[-1500:]}")
+        time.sleep(10)
+        dire(f"Écrit pendant ce temps : {[t for t, _, _ in ecran()]}")
+        capturer("3-ecoute-apres-l-autre-voie")
     toucher("Pause")
     avant = secondes()
     time.sleep(4)

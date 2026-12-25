@@ -88,10 +88,11 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq ffmpeg pulseaudio pulseaudio-utils libpulse0
-          python3 -m pip install -q --break-system-packages uiautomator2==3.4.1 adbutils==2.9.4
+          python3 -m pip install -q --break-system-packages uiautomator2==3.4.1 adbutils==2.9.4 grpcio-tools==1.81.2
           mkdir sons
           ffmpeg -v error -i tests/Tiron.Tests/extraits/phrase1.flac -c:a libopus -b:a 24k sons/vocal.ogg
           ffmpeg -v error -i tests/Tiron.Tests/extraits/phrase1.flac -ar 44100 -ac 2 sons/phrase.wav
+          ffmpeg -v error -i tests/Tiron.Tests/extraits/phrase1.flac -ar 16000 -ac 1 sons/phrase-mono.wav
           (cd "docs/demonstration/2026-12-14 18h30" && zip -q "$GITHUB_WORKSPACE/sons/recue.tiron" transcription.json)
       - name: Faire entendre au simulateur ce que joue l'ordinateur
         run: |
@@ -99,6 +100,7 @@ jobs:
           pactl load-module module-null-sink sink_name=piece
           pactl set-default-sink piece
           pactl set-default-source piece.monitor
+          pactl load-module module-native-protocol-unix auth-anonymous=1 socket=/tmp/son
           pactl info
       - name: Donner l'accélération matérielle au simulateur
         run: |
@@ -115,11 +117,12 @@ jobs:
           ram-size: 6144M
           disk-size: 8192M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -allow-host-audio
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -allow-host-audio -grpc 8554
           # « adb root » relance le lien avec le téléphone ; le lecteur d'écran se reconnecte seul.
           script: python3 outils/essai-android.py Tiron.apk captures sons
         env:
           QEMU_AUDIO_DRV: pa
+          PULSE_SERVER: unix:/tmp/son
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
