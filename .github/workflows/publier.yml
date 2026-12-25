@@ -62,7 +62,7 @@ jobs:
         run: |
           dotnet vpk upload github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:GH_TOKEN --outputDir publication/paquets --releaseName "Tiron $($env:GITHUB_REF_NAME.TrimStart('v'))" --tag $env:GITHUB_REF_NAME --targetCommitish $env:GITHUB_SHA
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "$((Get-FileHash Tiron.apk -Algorithm SHA256).Hash.ToLower())  Tiron.apk" | Set-Content Tiron.apk.sha256
+          "$((Get-FileHash Tiron.apk -Algorithm SHA256).Hash.ToLower())  Tiron.apk`n" | Set-Content Tiron.apk.sha256 -NoNewline
           gh release upload $env:GITHUB_REF_NAME Tiron.apk Tiron.apk.sha256 --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           gh release edit $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --draft=false --latest
