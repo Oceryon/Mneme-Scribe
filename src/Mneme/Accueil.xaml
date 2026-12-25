@@ -1,0 +1,61 @@
+<UserControl x:Class="Mneme.Appli.Accueil" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="44,38,30,30" MaxWidth="860" HorizontalAlignment="Left">
+            <TextBlock Style="{StaticResource Titre}" Text="Que veux-tu transcrire ?" />
+            <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,24" Text="Tout se passe sur ce PC : ni le son ni le texte n'en sortent." />
+
+            <Border x:Name="Modele" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="1" CornerRadius="10" Padding="22,18" Margin="0,0,14,20">
+                <StackPanel>
+                    <TextBlock Text="Une seule chose avant de commencer" FontSize="17" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ModeleTexte" Style="{StaticResource Discret}" Margin="0,6,0,14" />
+                    <ProgressBar x:Name="ModeleBarre" Height="6" Maximum="1" Margin="0,0,0,14" Visibility="Collapsed" AutomationProperties.Name="Avancement du téléchargement" />
+                    <Button x:Name="ModeleBouton" Content="Télécharger" Style="{DynamicResource AccentButtonStyle}" Padding="20,7" HorizontalAlignment="Left" Click="Telecharger" />
+                </StackPanel>
+            </Border>
+
+            <UniformGrid x:Name="Cartes" Columns="2">
+                <Button Style="{StaticResource Carte}" Click="EnLigne" AutomationProperties.Name="Une réunion en ligne">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Icone}" Text="&#xE8AA;" FontSize="26" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="Une réunion en ligne" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,4" />
+                        <TextBlock Style="{StaticResource Discret}" Text="Teams, Zoom, Discord, Jitsi… Ton micro et le son du PC, chacun de son côté." />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Carte}" Click="SurPlace" AutomationProperties.Name="Une discussion dans la pièce">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Icone}" Text="&#xE720;" FontSize="26" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="Une discussion dans la pièce" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,4" />
+                        <TextBlock Style="{StaticResource Discret}" Text="Le micro seul. Les voix sont distinguées, tu mets les noms." />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Carte}" Click="Ordinateur" AutomationProperties.Name="Ce que joue le PC">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Icone}" Text="&#xE767;" FontSize="26" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="Ce que joue le PC" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,4" />
+                        <TextBlock Style="{StaticResource Discret}" Text="Une vidéo, un webinaire, la radio. Le micro reste fermé." />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Carte}" Click="UnFichier" AutomationProperties.Name="Un fichier audio ou vidéo">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Icone}" Text="&#xE8E5;" FontSize="26" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="Un fichier audio ou vidéo" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,4" />
+                        <TextBlock Style="{StaticResource Discret}" Text="MP3, M4A, WAV, MP4… Choisis-le, ou glisse-le dans la fenêtre." />
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <Grid x:Name="Options" Margin="0,14,14,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                <TextBlock Text="Micro" VerticalAlignment="Center" Margin="0,0,18,0" />
+                <ComboBox x:Name="Micros" Grid.Column="1" HorizontalAlignment="Left" MinWidth="380" DisplayMemberPath="Nom" SelectionChanged="PeripheriqueChoisi" AutomationProperties.Name="Micro" />
+                <TextBlock Grid.Row="1" Text="Son du PC" VerticalAlignment="Center" Margin="0,8,18,0" />
+                <ComboBox x:Name="Sorties" Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" HorizontalAlignment="Left" MinWidth="380" DisplayMemberPath="Nom" SelectionChanged="PeripheriqueChoisi" AutomationProperties.Name="Son du PC" ToolTip="La sortie où joue ta réunion, si ce n'est pas celle de Windows" />
+                <CheckBox x:Name="Seul" Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Content="Il n'y a que moi devant ce micro pendant les réunions en ligne" Click="OptionChangee" />
+                <CheckBox x:Name="Garder" Grid.Row="3" Grid.Column="1" Margin="0,2,0,0" Content="Garder aussi l'enregistrement audio, pour réécouter" Click="OptionChangee" />
+            </Grid>
+
+            <TextBlock Style="{StaticResource Discret}" Margin="0,24,14,0" FontSize="12.5" Text="Préviens les autres avant de commencer : enregistrer une conversation privée sans l'accord de ceux qui parlent est un délit (article 226-1 du Code pénal)." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

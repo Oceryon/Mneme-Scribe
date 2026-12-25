@@ -1,0 +1,105 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Mneme.Reunions;
+
+/// <summary>D'où vient le son d'une réplique.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<Voie>))]
+public enum Voie { Micro, Ordinateur, Fichier }
+
+public sealed class Locuteur
+{
+    public int Id { get; set; }
+    public string Nom { get; set; } = "";
+}
+
+public sealed class Replique
+{
+    /// <summary>Début et fin, en secondes depuis le début de l'enregistrement.</summary>
+    public double Debut { get; set; }
+    public double Fin { get; set; }
+    public Voie Voie { get; set; }
+    public int Locuteur { get; set; }
+    public string Texte { get; set; } = "";
+    /// <summary>Le locuteur a été choisi à la main : le rangement final des voix n'y touche plus.</summary>
+    public bool Fige { get; set; }
+}
+
+/// <summary>Une réunion transcrite. Chacune a son dossier : transcription.json, et l'enregistrement s'il est gardé.</summary>
+public sealed class Reunion
+{
+    public const string NomFichier = "transcription.json";
+    static readonly JsonSerializerOptions Options = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, PropertyNameCaseInsensitive = true };
+
+    public int Version { get; set; } = 1;
+    public string Titre { get; set; } = "";
+    public DateTime Date { get; set; }
+    public double Duree { get; set; }
+    /// <summary>Vrai tant que l'enregistrement n'a pas été clos : s'il l'est encore à l'ouverture, l'application s'est arrêtée brutalement.</summary>
+    public bool EnCours { get; set; }
+    /// <summary>Nom du fichier audio dans le dossier, ou chemin complet du fichier d'origine pour une transcription de fichier.</summary>
+    public string? Audio { get; set; }
+    public List<Locuteur> Locuteurs { get; set; } = [];
+    public List<Replique> Repliques { get; set; } = [];
+
+    [JsonIgnore] public string Dossier { get; set; } = "";
+    [JsonIgnore] public string? CheminAudio => Audio is null ? null : Path.Combine(Dossier, Audio) is var c && File.Exists(c) ? c : null;
+
+    public string NomDe(int locuteur) => Locuteurs.Find(l => l.Id == locuteur)?.Nom ?? $"Personne {locuteur}";
+
+    /// <summary>Le texte, réplique après réplique, en réunissant ce qu'une même personne dit à la suite.</summary>
+    public IEnumerable<(string Nom, double Debut, string Texte)> Tours()
+    {
+        Replique? tete = null; var texte = ""; var fin = 0.0;
+        foreach (var r in Repliques)
+        {
+            if (tete is not null && tete.Locuteur == r.Locuteur && r.Debut - fin < 20 && texte.Length < 700) texte += " " + r.Texte;
+            else
+            {
+                if (tete is not null) yield return (NomDe(tete.Locuteur), tete.Debut, texte);
+                (tete, texte) = (r, r.Texte);
+            }
+            fin = r.Fin;
+        }
+        if (tete is not null) yield return (NomDe(tete.Locuteur), tete.Debut, texte);
+    }
+
+    public void Enregistrer()
+    {
+        Directory.CreateDirectory(Dossier);
+        var chemin = Path.Combine(Dossier, NomFichier);
+        var provisoire = chemin + ".provisoire";
+        File.WriteAllText(provisoire, JsonSerializer.Serialize(this, Options));
+        File.Move(provisoire, chemin, true);
+    }
+
+    /// <summary>La réunion de ce dossier, ou null s'il n'en contient pas de lisible.</summary>
+    public static Reunion? Ouvrir(string dossier)
+    {
+        try
+        {
+            var r = JsonSerializer.Deserialize<Reunion>(File.ReadAllText(Path.Combine(dossier, NomFichier)), Options);
+            if (r is null) return null;
+            r.Dossier = dossier;
+            return r;
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Un dossier neuf pour une réunion, nommé par sa date.</summary>
+    public static string NouveauDossier(string racine, DateTime date)
+    {
+        var nom = $"{date:yyyy-MM-dd HH}h{date:mm}";
+        var dossier = Path.Combine(racine, nom);
+        for (var n = 2; Directory.Exists(dossier); n++) dossier = Path.Combine(racine, $"{nom} ({n})");
+        Directory.CreateDirectory(dossier);
+        return dossier;
+    }
+
+    public static string Heure(double secondes)
+    {
+        var t = TimeSpan.FromSeconds(Math.Max(0, secondes));
+        return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t:mm\\:ss}" : $"{t:mm\\:ss}";
+    }
+}
