@@ -90,7 +90,16 @@ internal sealed class Telephone : IAppareil
     public Task Partager(string chemin, string titre)
     {
         var type = Path.GetExtension(chemin) switch { ".txt" => "text/plain", ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document", _ => "application/octet-stream" };
-        return MainThread.InvokeOnMainThreadAsync(() => Share.Default.RequestAsync(new ShareFileRequest { Title = titre, File = new ShareFile(chemin, type) }));
+        return MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            // Le menu de MAUI ne sait pas écarter Tiron : seule appli à lire ce fichier, il se le renverrait à lui-même sans rien montrer.
+            var adresse = AndroidX.Core.Content.FileProvider.GetUriForFile(C, C.PackageName + ".fileProvider", new Java.IO.File(chemin))!;
+            var envoi = new Intent(Intent.ActionSend).SetType(type).PutExtra(Intent.ExtraStream, adresse).PutExtra(Intent.ExtraTitle, Path.GetFileName(chemin)).PutExtra(Intent.ExtraSubject, titre).AddFlags(ActivityFlags.GrantReadUriPermission);
+            envoi.ClipData = ClipData.NewRawUri("", adresse);
+            var menu = Intent.CreateChooser(envoi, titre)!.AddFlags(ActivityFlags.NewTask | ActivityFlags.GrantReadUriPermission);
+            menu.PutExtra(Intent.ExtraExcludeComponents, new global::Android.OS.IParcelable[] { new ComponentName(C, "io.github.oceryon.tiron.MainActivity") });
+            C.StartActivity(menu);
+        });
     }
 
     public Task Copier(string texte) => MainThread.InvokeOnMainThreadAsync(() => Clipboard.Default.SetTextAsync(texte));

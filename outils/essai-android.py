@@ -3,8 +3,8 @@
     python outils/essai-android.py Tiron.apk dossier-des-captures dossier-des-sons [version-precedente.apk]
 
 ATTENTION : il efface les transcriptions de Tiron sur l'appareil. À lancer sur un simulateur.
-Le dossier des sons contient « vocal.ogg » et « recue.tiron ». Le modèle de parole est pris pour de vrai : 700 Mo.
-Demande « uiautomator2 » : l'outil d'Android refuse de lire un écran qui change sans cesse, ce que fait celui d'une écoute.
+Le dossier des sons contient « vocal.ogg », « recue.tiron » et « phrase.wav ». Le modèle de parole est pris pour de vrai : 700 Mo.
+Demande « uiautomator2 » et « grpcio-tools » : l'outil d'Android refuse de lire un écran qui change sans cesse, ce que fait celui d'une écoute.
 """
 import re
 import subprocess
@@ -166,24 +166,23 @@ def ecouter():
     avant = secondes()
     adb("shell", "input", "keyevent", "SLEEP")
     debut = time.time()
-    # Le micro du téléphone simulé entend ce que joue l'ordinateur.
-    r = subprocess.run(["paplay", str(sons / "phrase.wav")], capture_output=True, timeout=60)
-    dire(f"Phrase dite au téléphone : {r.returncode} {r.stderr.decode(errors='replace')}")
-    time.sleep(max(0, 20 - (time.time() - debut)))
+    r = subprocess.run([sys.executable, "outils/parler-au-simulateur.py", str(sons / "phrase.wav")], capture_output=True, timeout=90)
+    assert not r.returncode, f"la phrase n'est pas partie : {r.stderr.decode(errors='replace')[-1500:]}"
+    time.sleep(max(4, 20 - (time.time() - debut)))
     adb("shell", "input", "keyevent", "WAKEUP")
     adb("shell", "wm", "dismiss-keyguard")
     time.sleep(2)
     ecart = secondes() - avant
     assert ecart >= 19, f"écran éteint, l'écoute s'est arrêtée : {ecart} s"
     dire(f"Écran éteint vingt secondes : l'écoute a avancé de {ecart} s")
-    dire(f"Écrit pendant ce temps : {[t for t, _, _ in ecran()]}")
     capturer("3-ecoute-apres-la-phrase")
-    if not any("frique" in t for t, _, _ in ecran()):
-        r = subprocess.run([sys.executable, "outils/parler-au-simulateur.py", str(sons / "phrase-mono.wav")], capture_output=True, timeout=90)
-        dire(f"Phrase dite par l'autre voie : {r.returncode} {(r.stdout + r.stderr).decode(errors='replace')[-1500:]}")
-        time.sleep(10)
-        dire(f"Écrit pendant ce temps : {[t for t, _, _ in ecran()]}")
-        capturer("3-ecoute-apres-l-autre-voie")
+    if any("frique" in t for t, _, _ in ecran()):
+        dire("La phrase dite au micro, écran éteint, est écrite")
+    elif "pcm_readi failed" in adb("logcat", "-d"):
+        # Vu sur l'image d'Android 16 : le micro du simulateur ne marche pas, avant même Tiron. Android 14 fait foi.
+        dire("NON ESSAYÉ ICI : le micro de ce téléphone simulé est en panne")
+    else:
+        raise AssertionError(f"la phrase dite au micro ne s'est pas écrite : {[t for t, _, _ in ecran()]}")
     toucher("Pause")
     avant = secondes()
     time.sleep(4)
@@ -272,6 +271,7 @@ def venue_du_pc():
     toucher("Partager")
     toucher("Vers Tiron sur le PC")
     ailleurs()
+    time.sleep(2)
     capturer("10-partager")
     retour()
     lancer()

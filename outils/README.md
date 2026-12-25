@@ -6,6 +6,7 @@
 - `fenetre.ps1` : fonctions pour piloter et photographier l'application sans prendre la souris ni le clavier.
 - `icone.py` : dessine l'icône (Python et Pillow).
 - `Telephone/` : les écrans du téléphone dans un navigateur, avec le vrai modèle et un fichier à la place du micro (demande ffmpeg).
+- `parler-au-simulateur.py` : fait entendre une phrase au micro de ce téléphone simulé.
 - `essai-android.py` : se sert de l'appli Android comme quelqu'un, sur un téléphone simulé ; GitHub le fait avant chaque publication.
 - `Banc/` : mesures et essais en ligne de commande.
 
