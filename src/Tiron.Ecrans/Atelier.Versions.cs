@@ -1,6 +1,3 @@
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Tiron.Parole;
 
 namespace Tiron.Ecrans;
@@ -11,10 +8,7 @@ namespace Tiron.Ecrans;
 /// </summary>
 public sealed partial class Atelier
 {
-    sealed record Piece([property: JsonPropertyName("name")] string Nom, [property: JsonPropertyName("size")] long Taille, [property: JsonPropertyName("digest")] string? Empreinte);
-    sealed record Publication([property: JsonPropertyName("tag_name")] string Etiquette, [property: JsonPropertyName("assets")] List<Piece> Pieces);
-
-    const string Apk = "Tiron.apk";
+    const string Apk = "Tiron.apk", Publications = Depot + "/releases/";
     readonly SemaphoreSlim _versions = new(1);
     // En mémoire seulement : retenue d'un lancement à l'autre, elle cacherait une version sortie depuis.
     DateTime _derniereRecherche, _installation;
@@ -40,19 +34,14 @@ public sealed partial class Atelier
         _derniereRecherche = DateTime.UtcNow;
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Tiron");
-            var p = await client.GetFromJsonAsync<Publication>("https://api.github.com/repos/Oceryon/Tiron/releases/latest");
-            // Entre la sortie d'une version et l'arrivée de son APK, il se passe quelques secondes : elle attendra la prochaine fois.
-            var piece = p?.Pieces.Find(x => x.Nom == Apk && x.Empreinte?.StartsWith("sha256:", StringComparison.Ordinal) == true);
-            var neuve = piece is not null && Version.TryParse(p!.Etiquette.TrimStart('v'), out var v) && Version.TryParse(_appareil.Version, out var la) && v > la ? v.ToString() : null;
+            var (neuve, fichier) = await Task.Run(DerniereAsync);
             await _versions.WaitAsync();
             try
             {
                 Ranger(neuve);
                 _paquet = neuve is null ? null
-                    : new(Path.Combine(Versions, neuve), [new(Apk, piece!.Taille, piece.Empreinte!["sha256:".Length..])], $"https://github.com/Oceryon/Tiron/releases/download/v{neuve}/");
-                TailleDeLaVersion = piece?.Taille ?? 0;
+                    : new(Path.Combine(Versions, neuve), [fichier!], $"{Publications}download/v{neuve}/");
+                TailleDeLaVersion = fichier?.Taille ?? 0;
                 NouvelleVersion = neuve;
             }
             finally { _versions.Release(); }
@@ -60,12 +49,39 @@ public sealed partial class Atelier
             Preparer();
             return neuve is null ? "Tu as la dernière version." : $"Tiron {neuve} est disponible.";
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or IOException)
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException)
         {
             // Un échec n'est pas une recherche.
             _derniereRecherche = default;
+            // Lu par l'essai Android ; l'écran, lui, n'en dit rien.
+            Console.WriteLine($"Recherche d'une version : {e.Message}");
             return "GitHub ne répond pas. Réessaie plus tard.";
         }
+    }
+
+    /// <summary>
+    /// La version publiée, si elle est plus récente. Par les pages de GitHub, sans son guichet pour programmes : celui-ci ne répond que
+    /// soixante fois par heure à une même adresse, que des milliers de téléphones partagent en données mobiles.
+    /// </summary>
+    async Task<(string?, FichierModele?)> DerniereAsync()
+    {
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Tiron");
+        // « latest » renvoie vers la page de la dernière version, qui porte son numéro.
+        using var page = await client.SendAsync(new(HttpMethod.Head, Publications + "latest"));
+        if (page.Headers.Location?.ToString() is not { } vers || !Version.TryParse(vers[(vers.LastIndexOf('/') + 1)..].TrimStart('v'), out var v)) throw new HttpRequestException($"Réponse inattendue de GitHub : {(int)page.StatusCode}");
+        if (!Version.TryParse(_appareil.Version, out var la) || v <= la) return default;
+        using var suivi = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        suivi.DefaultRequestHeaders.UserAgent.ParseAdd("Tiron");
+        using var apk = await suivi.SendAsync(new(HttpMethod.Head, $"{Publications}download/v{v}/{Apk}"));
+        using var empreinte = await suivi.GetAsync($"{Publications}download/v{v}/{Apk}.sha256");
+        // Entre la sortie d'une version et l'arrivée de son APK, il se passe quelques secondes : elle attendra la prochaine fois.
+        if (apk.StatusCode == System.Net.HttpStatusCode.NotFound || empreinte.StatusCode == System.Net.HttpStatusCode.NotFound) return default;
+        apk.EnsureSuccessStatusCode();
+        var lue = (await empreinte.EnsureSuccessStatusCode().Content.ReadAsStringAsync()).Trim();
+        var taille = apk.Content.Headers.ContentLength ?? 0;
+        if (taille == 0 || lue.Length < 64) throw new HttpRequestException("Réponse incomplète de GitHub");
+        return (v.ToString(), new(Apk, taille, lue[..64].ToLowerInvariant()));
     }
 
     string Versions => Path.Combine(_appareil.Cache, "versions");
