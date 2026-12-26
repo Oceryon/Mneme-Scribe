@@ -48,5 +48,13 @@ public interface IAppareil
     Task Partager(string chemin, string titre);
     Task Copier(string texte);
     void Ouvrir(string adresse);
+    /// <summary>Le système laisse Tiron installer ses nouvelles versions. Il le demande une seule fois.</summary>
+    bool PeutSInstaller { get; }
+    /// <summary>Ouvre la page du système où l'accepter.</summary>
+    void DemanderAInstaller();
+    /// <summary>Confie une nouvelle version au système, qui ferme Tiron pour le remplacer.</summary>
+    void Installer(string apk);
+    /// <summary>Demande au système de rappeler Tiron dans quelques minutes, pour s'installer.</summary>
+    void InstallerPlusTard();
     void SuivreLeTheme(string theme);
 }

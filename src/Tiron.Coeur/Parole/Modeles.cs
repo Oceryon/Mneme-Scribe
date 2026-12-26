@@ -13,9 +13,9 @@ public sealed record Avancement(long Recus, long Total);
 /// Les modèles de parole, trop lourds pour l'installateur : téléchargés une fois, vérifiés à l'empreinte,
 /// puis utilisés sans aucune connexion.
 /// </summary>
-public sealed class Modeles(string dossier, IReadOnlyList<FichierModele>? fichiers = null)
+public sealed class Modeles(string dossier, IReadOnlyList<FichierModele>? fichiers = null, string source = Modeles.Source)
 {
-    const string Source = "https://github.com/Oceryon/Tiron/releases/download/modeles-1/";
+    public const string Source = "https://github.com/Oceryon/Tiron/releases/download/modeles-1/";
 
     public static readonly FichierModele Encodeur = new("encoder.int8.onnx", 42_455_741, "4a82f9c0025578504b7fc65f9bcc1946a7107a53606d80229bb9fd010c704e8a");
     public static readonly FichierModele Poids = new("encoder.int8.weights", 610_897_920, "1538e6cb15012adfff8f2f3cebfd810cc4c7d78800d1112cbfb01be6d27c76ea");
@@ -74,7 +74,7 @@ public sealed class Modeles(string dossier, IReadOnlyList<FichierModele>? fichie
             sortie.Seek(0, SeekOrigin.End);
             if (sortie.Position < f.Taille)
             {
-                using var demande = new HttpRequestMessage(HttpMethod.Get, Source + f.Nom);
+                using var demande = new HttpRequestMessage(HttpMethod.Get, source + f.Nom);
                 if (sortie.Position > 0) demande.Headers.Range = new(sortie.Position, null);
                 using var reponse = await client.SendAsync(demande, HttpCompletionOption.ResponseHeadersRead, arret);
                 reponse.EnsureSuccessStatusCode();

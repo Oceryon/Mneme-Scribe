@@ -63,7 +63,7 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
 
     public string Donnees => donnees;
     public string Cache => Path.Combine(donnees, "cache");
-    public string Version => Environment.GetEnvironmentVariable("TIRON_VERSION") ?? "2.1.0";
+    public string Version => Environment.GetEnvironmentVariable("TIRON_VERSION") ?? "2.2.0";
     public double Memoire { get; private set; } = 8;
     public bool DonneesMobiles { get; private set; }
     public bool Branche { get; private set; }
@@ -73,7 +73,7 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
     public ILecteur Lecteur => this;
     public Travail? Notification { get; private set; }
     public string? Partage { get; private set; }
-    public object Vu => new { Notification, Partage, Presse = _presse.Length, Ecoute = _ecoute is not null, Espace, Joue, Position };
+    public object Vu => new { Notification, Partage, Presse = _presse.Length, Ecoute = _ecoute is not null, Espace, Joue, Position, Installe };
 
     public Task<bool> DemanderLeMicro() => Task.FromResult(true);
 
@@ -110,6 +110,11 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
     public Task Partager(string chemin, string titre) { Partage = chemin; return Task.CompletedTask; }
     public Task Copier(string texte) { _presse = texte; return Task.CompletedTask; }
     public void Ouvrir(string adresse) { }
+    public bool PeutSInstaller { get; private set; }
+    public void DemanderAInstaller() => PeutSInstaller = true;
+    public string? Installe { get; private set; }
+    public void Installer(string apk) => Installe = apk;
+    public void InstallerPlusTard() => Installe = "plus tard";
     public void SuivreLeTheme(string theme) { }
 
     /// <summary>Un fichier donné par une autre application.</summary>
@@ -133,6 +138,8 @@ sealed class FauxTelephone(string donnees, string micro) : IAppareil, ILecteur
             case "allume": a.Visible = true; break;
             case "branche": Branche = true; _ = a.EcrireCeQuiAttendAsync(); break;
             case "debranche": Branche = false; break;
+            case "reveil": _ = a.SeMettreAJourAsync(default); break;
+            case "a-confirmer": a.InstallationAConfirmer(); break;
             case "faible": BatterieFaible = true; break;
         }
     }

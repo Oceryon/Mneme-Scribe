@@ -21,6 +21,7 @@
         Messages.Change += Redessiner;
         Atelier.Appel += Redessiner;
         Atelier.Dit += Dire;
+        Atelier.DireLaVersion();
         _ = Atelier.EcrireCeQuiAttendAsync();
         _ = Atelier.ChercherUneVersionAsync(false);
     }

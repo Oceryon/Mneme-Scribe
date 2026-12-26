@@ -17,6 +17,12 @@ public sealed class Reglages
     /// <summary>auto, clair ou sombre.</summary>
     public string Theme { get; set; } = "auto";
     public bool ChercherLesVersions { get; set; } = true;
+    /// <summary>La version que ce téléphone a refusé d'installer sans confirmation.</summary>
+    public string? AConfirmer { get; set; }
+    /// <summary>Celle de la dernière ouverture.</summary>
+    public string? DerniereVersion { get; set; }
+    /// <summary>On a déjà proposé à la personne que Tiron s'installe seul.</summary>
+    public bool MiseAJourProposee { get; set; }
     public bool Prevenu { get; set; }
 
     public static Reglages Lire(string chemin)

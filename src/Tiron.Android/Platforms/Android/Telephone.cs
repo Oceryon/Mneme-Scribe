@@ -125,6 +125,15 @@ internal sealed class Telephone : IAppareil
     public Task Copier(string texte) => MainThread.InvokeOnMainThreadAsync(() => Clipboard.Default.SetTextAsync(texte));
     public void Ouvrir(string adresse) => MainThread.BeginInvokeOnMainThread(async () => { try { await Launcher.Default.OpenAsync(adresse); } catch (ActivityNotFoundException) { } });
 
+    public bool PeutSInstaller => C.PackageManager?.CanRequestPackageInstalls() == true;
+    public void DemanderAInstaller()
+    {
+        try { C.StartActivity(new Intent(global::Android.Provider.Settings.ActionManageUnknownAppSources, Uri.Parse("package:" + C.PackageName)).AddFlags(ActivityFlags.NewTask)); }
+        catch (ActivityNotFoundException) { Ouvrir(Atelier.Telechargement); }
+    }
+    public void Installer(string apk) => MiseAJour.Installer(C, apk);
+    public void InstallerPlusTard() => MiseAJour.Prevoir(C, MiseAJour.Bientot);
+
     public void SuivreLeTheme(string theme) => MainThread.BeginInvokeOnMainThread(() =>
         Microsoft.Maui.Controls.Application.Current!.UserAppTheme = theme switch { "clair" => AppTheme.Light, "sombre" => AppTheme.Dark, _ => AppTheme.Unspecified });
 }

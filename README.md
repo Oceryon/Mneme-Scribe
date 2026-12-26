@@ -49,7 +49,7 @@ Il faut Windows 10 (version 2004) ou 11 en 64 bits, environ 1,5 Go de place et 8
 1. Lance `Tiron-win-Setup.exe`. L'application n'est pas signée : si Windows affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires » puis « Exécuter quand même ».
 2. Au premier lancement, il télécharge ses modèles de parole (700 Mo). Ensuite, il marche sans connexion.
 
-Les versions suivantes se proposent d'elles-mêmes dans l'application.
+Tiron télécharge seul ses nouvelles versions. Elles s'installent à son prochain démarrage, ou tout de suite avec le bouton qui apparaît dans la fenêtre.
 
 ### Sur Android
 
@@ -61,7 +61,7 @@ Il faut Android 8 ou plus, 1 Go de place et de préférence 6 Go de mémoire : a
 
 **Pour ménager la batterie**, éteins l'écran pendant l'écoute : Tiron n'écrit alors que les phrases finies, et le texte est le même. Pour une longue journée, coche « Écrire plus tard » dans les réglages : il enregistre seulement, et écrit une fois le téléphone branché et l'appli ouverte.
 
-Tiron signale les nouvelles versions sur son accueil. Elles s'installent par-dessus l'ancienne, sans rien perdre.
+Ensuite, Tiron se met à jour seul. Au premier lancement, il te propose de l'accepter : Android le demande une seule fois. Il télécharge alors ses nouvelles versions en Wi-Fi et les installe quand tu ne t'en sers pas, jamais pendant une écoute, et sans rien perdre. Certains téléphones veulent quand même une confirmation à chaque version : Tiron l'annonce alors sur son accueil, et il suffit d'un appui. Le réglage « Se mettre à jour tout seul » permet de l'éviter.
 
 ## Ce qu'il faut savoir
 
