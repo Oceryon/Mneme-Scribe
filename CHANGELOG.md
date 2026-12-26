@@ -4,7 +4,7 @@
 
 **Sur Android, l'écoute use bien moins la batterie**, avec le même son et le même texte.
 
-- **Écran éteint**, Tiron ne réécrit plus sans cesse ce qui est en train de se dire : il n'écrit que les phrases finies. Avec les cœurs du processeur mieux employés, c'est environ huit fois moins de travail pour le processeur ([mesures](docs/mesures.md)).
+- **Écran éteint**, Tiron ne réécrit plus sans cesse ce qui est en train de se dire : il n'écrit que les phrases finies. Avec les cœurs du processeur mieux employés, c'est environ huit fois moins de travail pour le processeur ([mesures](https://github.com/Oceryon/Tiron/blob/main/docs/mesures.md)).
 - **Batterie à 20 % ou moins, ou économiseur d'Android allumé** : même chose, écran allumé.
 - **« Écrire plus tard »**, dans les réglages : pendant l'écoute, Tiron ne fait qu'enregistrer. Il écrit ensuite, quand le téléphone est branché et l'appli ouverte, ou quand tu le demandes. Tu peux aussi envoyer l'enregistrement à Tiron sur le PC, qui l'écrit dès qu'il l'ouvre.
 - **Corrigé** : après un changement de la taille du texte d'Android, un fichier partagé à Tiron s'écrivait sans que le résultat s'affiche ; un fichier partagé alors que Tiron était fermé pouvait faire planter la liste.
