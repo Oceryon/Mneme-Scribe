@@ -424,7 +424,14 @@ def toute_seule():
     adb("shell", "am", "kill", APPLI)
     reveiller(1)
     lancer()
-    attendre("Une seule chose avant de commencer", delai=90)
+    try:
+        attendre("Une seule chose avant de commencer", delai=20)
+    except AssertionError:
+        # Android n'ouvre pas une appli qu'il finit de remplacer, et ne réessaie pas.
+        if "currently frozen" not in adb("logcat", "-d"):
+            raise
+        lancer()
+        attendre("Une seule chose avant de commencer", delai=90)
     dire(f"Réveillée par Android sans avoir été ouverte, elle passe à la {version()}")
 
 
