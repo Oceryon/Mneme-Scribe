@@ -34,12 +34,17 @@ jobs:
           MOT_DE_PASSE: ${{ secrets.CLE_ANDROID_MOT_DE_PASSE }}
         run: |
           base64 -d <<< "$CLE" > "$RUNNER_TEMP/cle.p12"
-          dotnet publish src/Tiron.Android -c Release --nologo -o publication/android \
-            -p:JavaSdkDirectory="$JAVA_HOME_21_X64" -p:AndroidSdkDirectory="$ANDROID_HOME" \
-            -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/cle.p12" -p:AndroidSigningKeyAlias=tiron \
-            -p:AndroidSigningStorePass=env:MOT_DE_PASSE -p:AndroidSigningKeyPass=env:MOT_DE_PASSE
+          compiler() {
+            dotnet publish src/Tiron.Android -c Release --nologo -o "publication/$1" "${@:2}" \
+              -p:JavaSdkDirectory="$JAVA_HOME_21_X64" -p:AndroidSdkDirectory="$ANDROID_HOME" \
+              -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/cle.p12" -p:AndroidSigningKeyAlias=tiron \
+              -p:AndroidSigningStorePass=env:MOT_DE_PASSE -p:AndroidSigningKeyPass=env:MOT_DE_PASSE
+            mv publication/"$1"/*-Signed.apk "$1.apk"
+          }
+          compiler Tiron
+          # La même appli, qui se croit ancienne : elle doit trouver la version publiée et s'installer seule. Jamais publiée.
+          compiler Ancienne -p:Version=1.0.0
           rm "$RUNNER_TEMP/cle.p12"
-          mv publication/android/*-Signed.apk Tiron.apk
       - name: Vérifier la signature et les permissions
         run: |
           outils=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -55,6 +60,8 @@ jobs:
           name='android.permission.INTERNET'
           name='android.permission.POST_NOTIFICATIONS'
           name='android.permission.RECORD_AUDIO'
+          name='android.permission.REQUEST_INSTALL_PACKAGES'
+          name='android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION'
           name='android.permission.WAKE_LOCK'
           name='io.github.oceryon.tiron.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
           FIN
@@ -68,6 +75,10 @@ jobs:
         with:
           name: apk
           path: Tiron.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ancienne
+          path: Ancienne.apk
 
   essai:
     name: Essai
@@ -89,6 +100,9 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: apk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ancienne
       - name: Préparer un message vocal et une transcription venue du PC
         run: |
           command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; }
@@ -115,7 +129,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -grpc 8554
           # « adb root » relance le lien avec le téléphone ; le lecteur d'écran se reconnecte seul.
-          script: python3 outils/essai-android.py Tiron.apk captures sons precedente.apk
+          script: python3 outils/essai-android.py Tiron.apk captures sons precedente.apk Ancienne.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

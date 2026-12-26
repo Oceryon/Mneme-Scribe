@@ -27,22 +27,27 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(etat);
         PoserLeRaccourci();
+        MiseAJour.Prevoir(this, MiseAJour.ChaqueJour);
         SuivreLeClavier();
         // Rouverte depuis les applis récentes, l'activité reçoit encore son ancien message : il a déjà servi.
         if (etat is null && Intent is { } message && !message.Flags.HasFlag(ActivityFlags.LaunchedFromHistory)) Recevoir(message);
     }
 
     Branchement? _branchement;
+    /// <summary>Quelqu'un voit Tiron. Faux quand Android l'a réveillé sans l'ouvrir.</summary>
+    internal static bool Vue { get; private set; }
 
     protected override void OnStart()
     {
         base.OnStart();
         RegisterReceiver(_branchement = new(), new IntentFilter(Intent.ActionPowerConnected));
+        Vue = true;
         Demarrage.Service<Atelier>().Visible = true;
     }
 
     protected override void OnStop()
     {
+        Vue = false;
         Demarrage.Service<Atelier>().Visible = false;
         if (_branchement is not null) UnregisterReceiver(_branchement);
         _branchement = null;

@@ -1,6 +1,6 @@
 """Se sert de Tiron sur un Android branché ou simulé, comme le ferait quelqu'un.
 
-    python outils/essai-android.py Tiron.apk dossier-des-captures dossier-des-sons [version-precedente.apk]
+    python outils/essai-android.py Tiron.apk dossier-des-captures dossier-des-sons [version-precedente.apk [ancienne.apk]]
 
 ATTENTION : il efface les transcriptions de Tiron sur l'appareil. À lancer sur un simulateur.
 Le dossier des sons contient « vocal.ogg », « recue.tiron » et « phrase.wav ». Le modèle de parole est pris pour de vrai : 700 Mo.
@@ -18,6 +18,8 @@ import uiautomator2
 APPLI = "io.github.oceryon.tiron"
 apk, captures, sons = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 precedente = sys.argv[4] if len(sys.argv) > 4 else None
+# Cette même appli, compilée sous un numéro dépassé.
+ancienne = sys.argv[5] if len(sys.argv) > 5 else None
 captures.mkdir(parents=True, exist_ok=True)
 MOT = "gateauxetverrespoursamedimatin"
 lecteur = None
@@ -361,6 +363,66 @@ def mise_a_jour():
     adb("uninstall", APPLI)
 
 
+def version():
+    trouvee = re.search(r"versionName=(\S+)", adb("shell", "dumpsys", "package", APPLI))
+    return trouvee and trouvee[1]
+
+
+def toute_seule():
+    """L'appli dépassée trouve la version publiée et s'installe sans que personne ne la regarde ni ne confirme."""
+    def reveiller(numero):
+        # Le système attend parfois encore que l'appli quitte l'écran.
+        for _ in range(20):
+            rendu = adb("shell", "cmd", "jobscheduler", "run", "-f", APPLI, str(numero), refus=True)
+            if "Running job" in rendu:
+                break
+            time.sleep(2)
+        else:
+            raise AssertionError(f"Android ne réveille pas Tiron : {rendu}")
+        fin = time.time() + 240
+        while version() == "1.0.0":
+            assert time.time() < fin, "la nouvelle version ne s'est pas installée"
+            time.sleep(2)
+        journal = adb("logcat", "-d", "-s", "Tiron:I")
+        assert "PendingUserAction" not in journal, f"Android a demandé une confirmation : {journal[-600:]}"
+
+    adb("uninstall", APPLI)
+    adb("install", ancienne)
+    assert version() == "1.0.0", version()
+    adb("logcat", "-c")
+    lancer()
+    attendre("coche « Autoriser cette source »", delai=90)
+    capturer("13-version-disponible")
+    toucher("est disponible")
+    toucher("Allow from this source", "Autoriser cette source")
+    capturer("14-autorisation")
+    # Android ferme parfois l'appli à qui il donne ce droit.
+    retour()
+    if APPLI not in adb("shell", "dumpsys", "activity", "activities").split("topResumedActivity", 1)[-1][:200]:
+        lancer()
+    attendre("est prêt", delai=240)
+    capturer("15-version-prete")
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(3)
+    reveiller(2)
+    dire(f"Quittée, l'appli passe seule de la 1.0.0 à la {version()}, sans rien demander")
+
+    # Une fois par jour, même si personne ne l'ouvre : Tiron n'est plus en mémoire et n'a rien téléchargé.
+    adb("uninstall", APPLI)
+    adb("install", ancienne)
+    adb("shell", "appops", "set", APPLI, "REQUEST_INSTALL_PACKAGES", "allow")
+    adb("logcat", "-c")
+    lancer()
+    attendre("Une seule chose avant de commencer", delai=90)
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(3)
+    adb("shell", "am", "kill", APPLI)
+    reveiller(1)
+    lancer()
+    attendre("Une seule chose avant de commencer", delai=90)
+    dire(f"Réveillée par Android sans avoir été ouverte, elle passe à la {version()}")
+
+
 def ouvrir_la_transcription_du_pc():
     adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", media("recue.tiron"), "-t", "application/octet-stream",
         "--grant-read-uri-permission", "-n", activite())
@@ -440,6 +502,10 @@ try:
     sombre()
     pannes = adb("logcat", "-d", "-s", "AndroidRuntime:E")
     assert APPLI not in pannes, pannes
+    if ancienne:
+        toute_seule()
+        pannes = adb("logcat", "-d", "-s", "AndroidRuntime:E")
+        assert APPLI not in pannes, pannes
     dire("Tout va bien")
 except BaseException:
     capturer("erreur")

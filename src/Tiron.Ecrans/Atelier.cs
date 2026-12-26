@@ -7,7 +7,7 @@ using Tiron.Reunions;
 namespace Tiron.Ecrans;
 
 /// <summary>Tout ce qui dure plus longtemps qu'un écran : les transcriptions, celle qui s'écrit, les modèles, les réglages.</summary>
-public sealed class Atelier
+public sealed partial class Atelier
 {
     const string Depot = "https://github.com/Oceryon/Tiron";
     public const string Telechargement = Depot + "/releases/latest/download/Tiron.apk", Site = Depot;
@@ -37,7 +37,6 @@ public sealed class Atelier
     public int EnFile => _file.Count;
     public Avancement? Avance { get; private set; }
     public string? PanneDuTelechargement { get; private set; }
-    public string? NouvelleVersion { get; private set; }
     /// <summary>Faux quand l'écran est éteint ou qu'une autre application est devant.</summary>
     public bool Visible
     {
@@ -47,7 +46,7 @@ public sealed class Atelier
             if (_visible == value) return;
             _visible = value;
             Menager();
-            if (!value) return;
+            if (!value) { InstallerBientot(); return; }
             Change?.Invoke();
             _ = EcrireCeQuiAttendAsync();
         }
@@ -168,6 +167,7 @@ public sealed class Atelier
             if (Direct is { Clos: false } seul && seul == _seul) { (Direct, _seul) = (null, null); _rates.Remove(seul.Reunion.Dossier); await seul.AbandonnerAsync(); }
             if (Direct is not null) { if (!Direct.EnDirect) Dire("Un fichier est en train de s'écrire. Attends qu'il finisse, ou arrête-le."); return Direct.EnDirect; }
             if (!Modeles.Prets) { Dire("Il faut d'abord télécharger le modèle de parole."); return false; }
+            if (SeRemplace) { Dire("Tiron se met à jour. Rouvre-le dans un instant."); return false; }
             if (!await _appareil.DemanderLeMicro()) { Dire("Sans le micro, Tiron n'entend rien. Autorise-le dans les paramètres d'Android, à la page de Tiron."); return false; }
             var e = Direct = Ecoute.DuMicro(Modeles, Reglage, Racine, Reglages.GarderLeSon, DateTime.Now, Reglages.EcrirePlusTard);
             Array.Clear(Onde);
@@ -428,36 +428,6 @@ public sealed class Atelier
     public void ArreterLeTelechargement() => _arretDuTelechargement?.Cancel();
 
     sealed class Suivi(Action<Avancement> faire) : IProgress<Avancement> { public void Report(Avancement a) => faire(a); }
-
-    // ---- Les versions ----
-
-    sealed record Publication([property: JsonPropertyName("tag_name")] string Etiquette);
-
-    // En mémoire seulement : retenue d'un lancement à l'autre, elle cacherait une version sortie depuis.
-    DateTime _derniereRecherche;
-
-    /// <summary>Regarde s'il existe une version plus récente : à l'ouverture, au retour dans Tiron (dix minutes de répit), ou quand on le demande.</summary>
-    /// <returns>Ce qu'il faut en dire.</returns>
-    public async Task<string> ChercherUneVersionAsync(bool demandee)
-    {
-        if (!demandee && (!Reglages.ChercherLesVersions || DateTime.UtcNow - _derniereRecherche < TimeSpan.FromMinutes(10))) return "";
-        _derniereRecherche = DateTime.UtcNow;
-        try
-        {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Tiron");
-            var p = await client.GetFromJsonAsync<Publication>("https://api.github.com/repos/Oceryon/Tiron/releases/latest");
-            NouvelleVersion = p is not null && Version.TryParse(p.Etiquette.TrimStart('v'), out var v) && Version.TryParse(_appareil.Version, out var la) && v > la ? v.ToString() : null;
-            Change?.Invoke();
-            return NouvelleVersion is null ? "Tu as la dernière version." : $"Tiron {NouvelleVersion} est disponible.";
-        }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or IOException)
-        {
-            // Un échec n'est pas une recherche.
-            _derniereRecherche = default;
-            return "GitHub ne répond pas. Réessaie plus tard.";
-        }
-    }
 
     // ---- Ce qui vient de l'extérieur ----
 

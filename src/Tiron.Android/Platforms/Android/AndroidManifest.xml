@@ -10,6 +10,9 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <!-- Tiron ne vient pas du Play Store : il installe lui-même ses nouvelles versions. Android vérifie qu'elles portent la même signature. -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
   <application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/rien_ne_sort"
                android:icon="@mipmap/icone" android:roundIcon="@mipmap/icone_round" android:supportsRtl="true" android:usesCleartextTraffic="false">

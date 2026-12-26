@@ -7,9 +7,32 @@
         <a class="rond" href="reglages" aria-label="Réglages"><Icone Nom="reglages" /></a>
     </header>
 
-    @if (Atelier.NouvelleVersion is { } v)
+    @if (Atelier.SeRemplace)
     {
-        <button type="button" class="carte ligne" @onclick="() => Appareil.Ouvrir(Atelier.Telechargement)"><Icone Nom="telecharger" /><span><b>Tiron @v est disponible</b><small>Télécharge-le, puis ouvre-le : tes transcriptions restent.</small></span></button>
+        <p class="alerte">Tiron se met à jour : il va se fermer. Rouvre-le dans un instant.</p>
+    }
+    else if (Atelier.NouvelleVersion is { } v)
+    {
+        <button type="button" class="carte ligne" disabled="@(Atelier.AvanceDeLaVersion is not null)" @onclick="Atelier.MettreAJourAsync">
+            <Icone Nom="telecharger" />
+            <span><b>@(Atelier.AvanceDeLaVersion is { } part ? $"Tiron {v} arrive, {part} %" : Atelier.VersionPrete ? $"Tiron {v} est prêt" : $"Tiron {v} est disponible")</b>
+            <small>@(!Appareil.PeutSInstaller ? "Appuie ici, puis coche « Autoriser cette source ». Android ne le demande qu'une fois, ensuite Tiron se met à jour seul."
+                : Atelier.AvanceDeLaVersion is not null ? "Tu peux continuer à te servir de Tiron."
+                : Atelier.AConfirmer ? "Appuie ici pour l'installer. Ce téléphone te demandera de confirmer."
+                : Atelier.VersionPrete ? "Il s'installera quand tu auras fini de te servir de Tiron. Appuie ici pour ne pas attendre."
+                : $"Appuie ici pour l'installer, {Atelier.TailleDeLaVersion / 1e6:0} Mo. En Wi-Fi, Tiron le fait seul.")</small></span>
+        </button>
+    }
+    else if (Atelier.Modeles.Prets && Atelier.Reglages is { ChercherLesVersions: true, MiseAJourProposee: false } && !Appareil.PeutSInstaller)
+    {
+        <section class="carte">
+            <h2>Des mises à jour sans y penser</h2>
+            <p>Tiron peut installer seul ses nouvelles versions. Android veut ton accord, une seule fois : sur la page qui s'ouvre, coche « Autoriser cette source ».</p>
+            <div class="gestes">
+                <button type="button" class="bouton plein" @onclick="() => { Proposee(); Appareil.DemanderAInstaller(); }">Continuer</button>
+                <button type="button" class="bouton" @onclick="Proposee">Non merci</button>
+            </div>
+        </section>
     }
 
     @if (!Atelier.Modeles.Prets)
@@ -74,6 +97,7 @@
 </nav>
 
 @code {
+    void Proposee() { Atelier.Reglages.MiseAJourProposee = true; Atelier.Reglages.Enregistrer(); }
     string _cherche = "";
 
     internal static string Adresse(Reunion r) => $"lire/{Uri.EscapeDataString(Path.GetFileName(r.Dossier))}";
