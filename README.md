@@ -55,7 +55,7 @@ Les versions suivantes se proposent d'elles-mêmes dans l'application.
 
 Il faut Android 8 ou plus, 1 Go de place et de préférence 6 Go de mémoire : avec moins, Android risque de fermer Tiron pendant qu'il écrit.
 
-1. Ouvre Chrome sur le téléphone, télécharge [`Tiron.apk`](https://github.com/Oceryon/Tiron/releases/latest/download/Tiron.apk) et ouvre-le. Tiron n'est pas dans le Play Store : Android demande d'autoriser Chrome à installer des applications. **Dans Edge, ou depuis un lien touché dans une autre application, le téléchargement peut rester bloqué à la fin** : annule-le et recommence dans Chrome.
+1. Dans le navigateur du téléphone, télécharge [`Tiron.apk`](https://github.com/Oceryon/Tiron/releases/latest/download/Tiron.apk) et ouvre-le. Tiron n'est pas dans le Play Store : Android demande d'autoriser ce navigateur à installer des applications. **Depuis un lien touché dans une autre application, le téléchargement peut rester bloqué à la fin** : annule-le, puis copie l'adresse dans ton navigateur, ouvert à part.
 2. Au premier lancement, appuie sur « Télécharger » pour prendre le modèle de parole (700 Mo, une seule fois). Ensuite, il marche sans connexion.
 3. Sur un Xiaomi, un Redmi ou un Poco, si l'écoute s'arrête écran éteint : Paramètres, Applications, Tiron, Économie de batterie, « Aucune restriction ».
 
