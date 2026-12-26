@@ -157,6 +157,7 @@ def premiere_fois():
 
 
 def ecouter():
+    global lecteur
     toucher("Écouter")
     attendre("While using the app")
     # Android ignore un appui donné pendant que sa question se montre encore.
@@ -171,7 +172,7 @@ def ecouter():
     # Android 14 écrit « types=00000080 », Android 16 « types=0x00000080 ».
     assert "isForeground=true" in service() and re.search(r"types=(0x)?0*80\b", service()), f"le micro n'est pas annoncé à Android : {service()[:1500]}"
     capturer("3-ecoute")
-    avant = secondes()
+    avant, depuis = secondes(), time.time()
     adb("shell", "input", "keyevent", "SLEEP")
     debut = time.time()
     r = subprocess.run([sys.executable, "outils/parler-au-simulateur.py", str(sons / "phrase.wav")], capture_output=True, timeout=90)
@@ -181,14 +182,16 @@ def ecouter():
     adb("shell", "wm", "dismiss-keyguard")
     time.sleep(2)
     assert "Personne ne regarde" in adb("logcat", "-d", "-s", "Tiron:I"), "écran éteint, Tiron ne se ménage pas"
-    # Rien ne s'est redessiné écran éteint : juste au réveil, Android 16 rend encore l'écran d'avant. Une écoute arrêtée
-    # ne rattraperait pas vingt secondes en huit.
-    for _ in range(8):
-        ecart = secondes() - avant
-        if ecart >= 19:
+    # Au réveil, Android 16 décrit parfois l'écran d'avant pendant plus de dix secondes, alors que l'image, elle, est juste.
+    # On insiste, avec un lecteur neuf, et on compare au temps écoulé : une écoute arrêtée ne le rattraperait pas.
+    for _ in range(15):
+        ecart, passees = secondes() - avant, time.time() - depuis
+        if ecart >= passees - 6:
             break
-        time.sleep(1)
-    assert ecart >= 19, f"écran éteint, l'écoute s'est arrêtée : {ecart} s"
+        lecteur = None
+        time.sleep(2)
+    else:
+        raise AssertionError(f"écran éteint, l'écoute s'est arrêtée : {ecart} s en {passees:.0f} s")
     dire(f"Écran éteint vingt secondes : l'écoute a avancé de {ecart} s")
     capturer("3-ecoute-apres-la-phrase")
     if any("frique" in t for t, _, _ in ecran()):
@@ -408,6 +411,8 @@ def toute_seule():
     dire(f"Quittée, l'appli passe seule de la 1.0.0 à la {version()}, sans rien demander")
 
     # Une fois par jour, même si personne ne l'ouvre : Tiron n'est plus en mémoire et n'a rien téléchargé.
+    # Android demande une confirmation à qui s'est déjà remplacé il y a moins de trente secondes.
+    time.sleep(35)
     adb("uninstall", APPLI)
     adb("install", ancienne)
     adb("shell", "appops", "set", APPLI, "REQUEST_INSTALL_PACKAGES", "allow")

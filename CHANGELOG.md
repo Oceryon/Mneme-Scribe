@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 2.2.0 - 26/12/2026
+
+**Sur Android, Tiron se met à jour tout seul.** Il cherche ses nouvelles versions à l'ouverture et une fois par jour, les télécharge en Wi-Fi, puis les installe quelques minutes après que tu l'as quitté.
+
+- **Un accord à donner une fois** : Android veut que tu autorises Tiron à installer ses versions. Il te le propose au premier lancement, et une page des paramètres s'ouvre.
+- **Jamais au mauvais moment** : rien ne s'installe pendant une écoute, une écriture ou une réécoute.
+- Avant Android 12, et sur certains téléphones, Android demande encore de confirmer chaque version. Tiron l'annonce alors sur son accueil, et un appui suffit.
+- Pour ne plus rien télécharger d'avance : « Se mettre à jour tout seul », dans les réglages.
+- Il faut encore installer celle-ci à la main : la 2.1.0 ne sait pas le faire.
+
 ## 2.1.0 - 26/12/2026
 
 **Sur Android, l'écoute use bien moins la batterie**, avec le même son et le même texte.

@@ -35,7 +35,7 @@
     }
 
     <h2>Tiron @Appareil.Version</h2>
-    <p class="discret">Ni le son ni le texte ne quittent ce téléphone, sauf si tu les partages. Tiron ne se connecte qu'à GitHub : pour prendre son modèle, et pour voir s'il existe une nouvelle version.</p>
+    <p class="discret">Ni le son ni le texte ne quittent ce téléphone, sauf si tu les partages. Tiron ne se connecte qu'à GitHub : pour prendre son modèle et ses nouvelles versions.</p>
     <label class="case"><input type="checkbox" checked="@g.ChercherLesVersions" @onchange="@(e => Changer(() => g.ChercherLesVersions = e.Value is true))" /><span><b>Se mettre à jour tout seul</b><small>Tiron cherche ses nouvelles versions à l'ouverture et une fois par jour, les télécharge en Wi-Fi, et les installe quand tu ne t'en sers pas</small></span></label>
     @if (g.ChercherLesVersions && !Appareil.PeutSInstaller)
     {
